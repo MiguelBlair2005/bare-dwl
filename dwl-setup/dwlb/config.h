@@ -11,7 +11,7 @@ static bool hidden = false;
 // initially draw all bars at the bottom
 static bool bottom = false;
 // initially draw all bars vertically on the right
-static bool vertical = true;
+static bool vertical = false;
 // hide vacant tags
 static bool hide_vacant = true;
 // hide all tags
