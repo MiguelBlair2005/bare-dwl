@@ -40,6 +40,15 @@ while :; do
         break
     done
 
+    volseg=""
+    vol=$(pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | head -n 1 | grep -o '[0-9]*%' | head -n 1)
+    if [ -n "$vol" ]; then
+        case "$(pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null)" in
+            *yes*) volseg="🔇 muted" ;;
+            *) volseg="🔊 $vol" ;;
+        esac
+    fi
+
     net="📵 offline"
     conn=$(nmcli -t -f NAME,DEVICE,TYPE connection show --active 2>/dev/null | grep -v ":lo:" | head -n 1)
     if [ -n "$conn" ]; then
@@ -86,6 +95,7 @@ while :; do
 
     status="🖥 ${cpu_pct}% 🧠 ${mem_pct}%"
     [ -n "$bat" ] && status="$status $bat"
+    [ -n "$volseg" ] && status="$status $volseg"
     status="$status $net $bt $notif $clock"
     dwlb -status all "$status" 2>/dev/null
     sleep 5
