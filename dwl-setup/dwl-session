@@ -1,0 +1,3 @@
+#!/bin/sh
+/home/miguel/.local/bin/dwl-autostart &
+exec /usr/local/bin/dwl -s '/usr/local/bin/dwlb -ipc -font "Noto Sans Mono:size=14"'

@@ -14,6 +14,7 @@ Everything under `home/` maps 1:1 to `$HOME`:
 | `.config/waybar/` | bar config, style and menu scripts |
 | `.config/dunst/`, `.config/mako/` | notification daemons |
 | `.config/foot/` | terminal |
+| `dwl-setup/` | dwl and dwlb build snapshot, session files, install script |
 | `.config/opencode/` | OpenCode config, skills and AGENTS.md |
 | `.config/fish/completions/` | grok shell completion |
 | `.config/environment.d/`, `.config/mimeapps.list` | session env and default apps |
@@ -29,20 +30,14 @@ Everything under `home/` maps 1:1 to `$HOME`:
 ## New laptop
 
 ```sh
-sudo dnf install git gh
+sudo dnf install git gh gcc make pkgconf
 gh auth login
 
 git clone https://github.com/MiguelBlair2005/dotfiles.git
 cd dotfiles
 ./install.sh          # symlinks into $HOME, backs up anything it replaces
-```
-
-Then:
-
-```sh
-# packages: this is the full installed set of the old laptop.
-# Use it as a reference or install everything (slow, pulls a lot):
 sudo dnf install $(cat packages/fedora-packages.txt)
+./dwl-setup/install-dwl.sh   # builds dwl and dwlb, installs the session, enables ly, removes sddm and sway
 
 # enable the Documents backup timer (optional)
 systemctl --user daemon-reload
@@ -72,6 +67,6 @@ Secrets and machine-local state stay off GitHub. Copy them by hand:
 - `~/.gnupg/`
 - `gh auth login` (re-authenticate instead of copying tokens)
 - `~/.config/opencode/service.json` (contains a service password)
-- browser profiles, caches, and AppImages (`~/Applications`)
+- browser profiles and caches. AppImages go in `~/Applications` by hand: T3 Code from the official pingdotgg/t3code release, Helium and Cursor from their sites.
 
 Reinstall apps separately: OpenCode, T3 Code, Cursor, Helium.

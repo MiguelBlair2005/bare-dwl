@@ -43,6 +43,18 @@ for rel in home/.local/bin/clip-store home/.local/bin/clip-list home/.local/bin/
   cp -p "$src" "$dst"
 done
 
+# Dwl build snapshot: keep dwl-setup copies current.
+mkdir -p "$REPO/dwl-setup/dwl" "$REPO/dwl-setup/dwlb"
+if [ -f "$HOME/code/dwl/dwl.c" ]; then
+  cp -p "$HOME/code/dwl/dwl.c" "$HOME/code/dwl/Makefile" "$HOME/code/dwl/config.h" "$HOME/code/dwl/shiftview.c" "$REPO/dwl-setup/dwl/" || true
+  cp -p "$HOME/code/dwl/protocols/dwl-ipc-unstable-v2.xml" "$REPO/dwl-setup/" || true
+fi
+if [ -f "$HOME/code/dwlb/dwlb.c" ]; then
+  cp -p "$HOME/code/dwlb/dwlb.c" "$HOME/code/dwlb/config.h" "$REPO/dwl-setup/dwlb/" || true
+fi
+install -m755 /usr/local/bin/dwl-session "$REPO/dwl-setup/dwl-session" 2>/dev/null || true
+install -m644 /usr/share/wayland-sessions/dwl.desktop "$REPO/dwl-setup/dwl.desktop" 2>/dev/null || true
+
 cd "$REPO"
 git add -A
 if git diff --cached --quiet; then

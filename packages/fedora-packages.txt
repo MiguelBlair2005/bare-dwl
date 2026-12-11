@@ -309,6 +309,7 @@ f2fs-tools
 f44-backgrounds-base
 faad2-libs
 fcft
+fcft-devel
 fdk-aac-free
 fedora-bookmarks
 fedora-flathub-remote
@@ -910,6 +911,7 @@ libimobiledevice
 libimobiledevice-glue
 libini_config
 libinput
+libinput-devel
 libipt
 libjose
 libjpeg-turbo
@@ -1127,6 +1129,7 @@ libXft
 libXi
 libXinerama
 libxkbcommon
+libxkbcommon-devel
 libxkbcommon-x11
 libxkbfile
 libxml2
@@ -1458,6 +1461,7 @@ pipewire-plugin-libcamera
 pipewire-pulseaudio
 pipewire-utils
 pixman
+pixman-devel
 pkcs11-provider
 pkgconf
 pkgconf-m4
@@ -1795,6 +1799,7 @@ system-config-printer
 system-config-printer-libs
 system-config-printer-udev
 systemd
+systemd-devel
 systemd-libs
 systemd-networkd
 systemd-oomd-defaults
@@ -1900,10 +1905,14 @@ wget2-wget
 which
 whois
 whois-nls
+wayland-devel
+wayland-protocols-devel
 wireless-regdb
 wireplumber
 wireplumber-libs
 wl-clipboard
+wlopm
+wlroots-devel
 wlroots0.19
 wlr-randr
 wlsunset
