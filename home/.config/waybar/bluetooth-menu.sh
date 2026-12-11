@@ -61,7 +61,7 @@ case "$cmd" in
         fi
         ;;
     connect|disconnect)
-        if bluetoothctl "$cmd" "$arg" | grep -q 'successful'; then
+        if timeout 30 bluetoothctl "$cmd" "$arg" 2>/dev/null | grep -q 'successful'; then
             notify "Device ${cmd}ed"
         else
             notify "Failed to $cmd device"
@@ -70,7 +70,7 @@ case "$cmd" in
     scan)
         notify "Scanning for 10 seconds..."
         bluetoothctl --timeout 10 scan on >/dev/null 2>&1
-        paired_macs=$(bluetoothctl devices Paired | awk '{print $2}')
+        paired_macs=$(bluetoothctl devices Paired | awk '{print $2}' | tr '\n' ' ')
         discovered=()
         while read -r _ mac rest; do
             case " $paired_macs " in
@@ -82,20 +82,26 @@ case "$cmd" in
             notify "No new devices found"
             exit 0
         fi
-        pick=$(printf '%s\n' "${discovered[@]}" | cut -d' ' -f2- | bemenu-themed -i -p "Pair device " -l 12 -c -W 0.3)
+        labels=()
+        for entry in "${discovered[@]}"; do
+            labels+=("${entry#* } (${entry%% *})")
+        done
+        pick=$(printf '%s\n' "${labels[@]}" | bemenu-themed -i -p "Pair device " -l 12 -c -W 0.4)
         [ -n "${pick:-}" ] || exit 0
         mac=""
-        for entry in "${discovered[@]}"; do
-            if [ "${entry#* }" = "$pick" ]; then
-                mac=${entry%% *}
+        for i in "${!labels[@]}"; do
+            if [ "${labels[$i]}" = "$pick" ]; then
+                mac=${discovered[$i]%% *}
                 break
             fi
         done
         [ -n "$mac" ] || exit 0
-        if bluetoothctl pair "$mac" | grep -q 'successful'; then
-            bluetoothctl trust "$mac" >/dev/null
-            bluetoothctl connect "$mac" >/dev/null
-            notify "Paired $pick"
+        if timeout 30 bluetoothctl pair "$mac" 2>/dev/null | grep -q 'successful'; then
+            if timeout 15 bluetoothctl trust "$mac" >/dev/null 2>&1 && timeout 30 bluetoothctl connect "$mac" >/dev/null 2>&1; then
+                notify "Paired $pick"
+            else
+                notify "Pairing succeeded, connect failed"
+            fi
         else
             notify "Pairing failed"
         fi

@@ -1,16 +1,41 @@
 #!/usr/bin/env bash
 # Power menu: Lock, Logout, Suspend, Reboot, Shutdown via bemenu.
 # Usage: power-menu [exit]   exit preselects Logout.
+# Destructive choices ask for confirmation with No preselected.
+
+MENU=/home/miguel/.local/bin/bemenu-themed
+[ -x "$MENU" ] || MENU=bemenu-themed
+command -v "$MENU" >/dev/null 2>&1 || {
+    notify-send -a Power "Power menu unavailable" "bemenu-themed not found" 2>/dev/null
+    exit 1
+}
 
 args=(-i -p "Power " -l 5 -c -W 0.3)
 [ "${1:-}" = "exit" ] && args+=(-I 1)
 
-choice=$(printf '%s\n' Lock Logout Suspend Reboot Shutdown | bemenu-themed "${args[@]}")
+choice=$(printf '%s\n' Lock Logout Suspend Reboot Shutdown | "$MENU" "${args[@]}")
+[ -n "${choice:-}" ] || exit 0
+
+confirm() {
+    local answer
+    answer=$(printf '%s\n' No Yes | "$MENU" -i -p "Confirm $1?" -l 2 -c -W 0.3)
+    [ "$answer" = "Yes" ]
+}
 
 case "$choice" in
-    Lock) swaylock -f ;;
-    Logout) pkill -x dwl ;;
-    Suspend) systemctl suspend ;;
-    Reboot) systemctl reboot ;;
-    Shutdown) systemctl poweroff ;;
+    Lock)
+        swaylock -f || notify-send -a Power "Lock failed" "swaylock exited with an error" 2>/dev/null
+        ;;
+    Logout)
+        confirm "$choice" && pkill -x dwl
+        ;;
+    Suspend)
+        systemctl suspend || notify-send -a Power "Suspend failed" "systemctl suspend failed" 2>/dev/null
+        ;;
+    Reboot)
+        confirm "$choice" && systemctl reboot
+        ;;
+    Shutdown)
+        confirm "$choice" && systemctl poweroff
+        ;;
 esac

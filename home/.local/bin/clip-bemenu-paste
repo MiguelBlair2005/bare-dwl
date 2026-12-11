@@ -15,17 +15,23 @@ id=$(printf '%s' "$sel" | cut -f1)
 case "$id" in (*[!0-9]*|"") exit 0 ;; esac
 id=$(printf '%08d' "$id")
 data="$dir/$id.data"
-[ -f "$data" ] || exit 0
+[ -f "$data" ] || { notify-send -a Clipboard "Entry missing" "That history entry no longer exists" 2>/dev/null; exit 0; }
 mime=$(head -n 1 "$dir/$id.mime" 2>/dev/null)
+[ -n "$mime" ] || mime=$(file -b --mime-type "$data" 2>/dev/null)
 
 skipflag=/tmp/opencode/clip-skip-next
 mkdir -p /tmp/opencode
 trap 'rm -f "$skipflag"' EXIT
 touch "$skipflag"
+copy_ok=1
 case "$mime" in
-    text/*|"") wl-copy <"$data" ;;
-    *) wl-copy --type "$mime" <"$data" ;;
+    text/*|"") wl-copy <"$data" || copy_ok=0 ;;
+    *) wl-copy --type "$mime" <"$data" || copy_ok=0 ;;
 esac
+if [ "$copy_ok" != 1 ]; then
+    notify-send -a Clipboard "Copy failed" "Could not copy the selected entry" 2>/dev/null
+    exit 1
+fi
 
 # Wait for the wl-paste watcher to see the flag and skip storing this pick.
 # Then let focus return to the window we will paste into.

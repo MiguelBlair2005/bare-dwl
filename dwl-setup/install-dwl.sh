@@ -34,7 +34,7 @@ gcc -O2 -I/tmp/idle-inhibitor-build -o "$HOME/.local/bin/idle-inhibitor" "$SETUP
 
 sudo install -m755 "$SETUP/dwl-session" /usr/local/bin/dwl-session
 sudo install -D -m644 "$SETUP/dwl.desktop" /usr/share/wayland-sessions/dwl.desktop
-sudo install -D -m644 "$SETUP/dwl.desktop" /usr/local/share/wayland-sessions/dwl.desktop
+sudo sed -i 's/^save = .*/save = false/' /etc/ly/config.ini
 
 sudo systemctl enable ly@tty1.service
 sudo sed -i 's/^shell = true/shell = false/' /etc/ly/config.ini

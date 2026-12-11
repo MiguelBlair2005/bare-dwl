@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <signal.h>
 #include <sys/mman.h>
 #include <unistd.h>
 #include <wayland-client.h>
@@ -17,6 +18,7 @@
 static struct wl_compositor *compositor;
 static struct wl_shm *shm;
 static struct zwp_idle_inhibit_manager_v1 *idle_manager;
+static char pidpath[512];
 
 static void
 registry_global(void *data, struct wl_registry *registry,
@@ -43,6 +45,14 @@ static const struct wl_registry_listener registry_listener = {
 	.global_remove = registry_remove,
 };
 
+static void
+handle_term(int sig)
+{
+	if (pidpath[0])
+		unlink(pidpath);
+	_exit(0);
+}
+
 int
 main(void)
 {
@@ -62,15 +72,10 @@ main(void)
 	}
 
 	const char *home = getenv("HOME");
-	if (home) {
-		char path[512];
-		snprintf(path, sizeof path, "%s/.local/state/idle-inhibitor.pid", home);
-		FILE *f = fopen(path, "w");
-		if (f) {
-			fprintf(f, "%ld\n", (long)getpid());
-			fclose(f);
-		}
-	}
+	if (home)
+		snprintf(pidpath, sizeof pidpath, "%s/.local/state/idle-inhibitor.pid", home);
+	signal(SIGTERM, handle_term);
+	signal(SIGINT, handle_term);
 
 	int fd = memfd_create("idle-inhibitor", 0);
 	if (fd < 0)
@@ -94,6 +99,14 @@ main(void)
 	wl_surface_commit(surface);
 
 	zwp_idle_inhibit_manager_v1_create_inhibitor(idle_manager, surface);
+
+	if (pidpath[0]) {
+		FILE *f = fopen(pidpath, "w");
+		if (f) {
+			fprintf(f, "%ld\n", (long)getpid());
+			fclose(f);
+		}
+	}
 
 	while (wl_display_dispatch(display) != -1) {
 	}

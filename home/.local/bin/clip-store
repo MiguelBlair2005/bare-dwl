@@ -9,7 +9,7 @@ dir="$HOME/.local/share/clip-history"
 lock=/tmp/opencode/clip-history.lock
 mkdir -p "$dir" /tmp/opencode
 exec 9>"$lock"
-flock 9
+flock -w 10 9 || exit 0
 
 # The picker touches this flag before copying its pick to the clipboard.
 # Skip storing that copy, or the pick moves to the top as a new entry.
@@ -24,8 +24,10 @@ if [ -e "$skipflag" ]; then
 fi
 
 tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT INT TERM
 cat >"$tmp"
 [ -s "$tmp" ] || { rm -f "$tmp"; exit 0; }
+[ "$(stat -c%s "$tmp")" -le 10485760 ] || { rm -f "$tmp"; exit 0; }
 
 # Remove any identical older entry so a re-copy moves to the front
 # instead of duplicating.
@@ -39,16 +41,15 @@ done
 
 counter_file="$dir/.counter"
 next=$(cat "$counter_file" 2>/dev/null)
-case "$next" in
-    (*[!0-9]*|"")
-        next=$(ls -1 "$dir"/*.data 2>/dev/null | sed 's/.*\///; s/\.data$//' | sort -n | tail -n 1)
-        next=$(( ${next:-0} + 1 ))
-        ;;
-esac
+case "$next" in (*[!0-9]*|"") next=0 ;; esac
+hi=$(ls -1 "$dir"/*.data 2>/dev/null | sed 's/.*\///; s/\.data$//' | sort -n | tail -n 1)
+hi=$(printf '%s' "${hi:-0}" | sed 's/^0*//'); [ -n "$hi" ] || hi=0
+next=$(printf '%s' "$next" | sed 's/^0*//'); [ -n "$next" ] || next=0
+if [ "$next" -le "$hi" ]; then next=$((hi + 1)); fi
 id=$(printf '%08d' "$next")
 printf '%s' $((next + 1)) >"$counter_file"
 mime=$(file -b --mime-type "$tmp")
-cp "$tmp" "$dir/$id.data"
+cp "$tmp" "$dir/.tmp-$id.data"
 printf '%s' "$mime" >"$dir/$id.mime"
 case "$mime" in
     image/*)
@@ -62,7 +63,9 @@ case "$mime" in
         printf '\n' >>"$dir/$id.preview"
         ;;
 esac
+mv "$dir/.tmp-$id.data" "$dir/$id.data"
 rm -f "$tmp"
+trap - EXIT INT TERM
 
 # Cap history at the newest 50 entries.
 count=$(ls -1 "$dir"/*.data 2>/dev/null | wc -l)

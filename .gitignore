@@ -2,3 +2,17 @@
 .DS_Store
 home/.config/opencode/node_modules/
 home/.config/opencode/service.json
+auth.json
+*token*
+*secret*
+*password*
+*credential*
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ed25519*
+*.bak
+*.bak-*
+home/.config/opencode/package.json
+home/.config/opencode/package-lock.json

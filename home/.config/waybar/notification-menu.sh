@@ -3,6 +3,11 @@
 
 set -u
 
+if ! makoctl mode >/dev/null 2>&1; then
+    printf '%s\n' "Notifications unavailable" | bemenu-themed -i -p "Notifications " -l 3 -c -W 0.3 >/dev/null
+    exit 0
+fi
+
 visible=$(makoctl list -j 2>/dev/null)
 history=$(makoctl history -j 2>/dev/null)
 mode=$(makoctl mode 2>/dev/null)
@@ -24,13 +29,13 @@ fi
 [ "$n_visible" -gt 0 ] && add "Dismiss all visible ($n_visible)" "dismiss -a"
 
 if [ "$n_history" -gt 0 ]; then
-    last=$(printf '%s' "$history" | jq -r '.[0] | "\(.app_name // "?"): \(.summary // "")"')
+    last=$(printf '%s' "$history" | jq -r '.[0] | "\(.app_name // "?" | gsub("\n"; " ")): \(.summary // "" | gsub("\n"; " "))"')
     add "Restore last: $last" "restore"
 fi
 
 while IFS=$'\t' read -r id label; do
-    [ -n "$id" ] && add "$label" "dismiss -n $id"
-done < <(printf '%s' "$visible" | jq -r '.[] | "\(.id)\t\(.app_name // "?"): \(.summary // "" | gsub("\n"; " "))"')
+    [ -n "$id" ] && add "$label (#$id)" "dismiss -n $id"
+done < <(printf '%s' "$visible" | jq -r '.[] | "\(.id)\t\(.app_name // "?" | gsub("\n"; " ")): \(.summary // "" | gsub("\n"; " "))"')
 
 [ ${#items[@]} -gt 0 ] || exit 0
 
@@ -47,5 +52,7 @@ done
 [ "$idx" -ge 0 ] || exit 0
 
 read -r -a args <<< "${actions[$idx]:-}"
-[ ${#args[@]} -gt 0 ] && makoctl "${args[@]}"
-pkill -RTMIN+8 waybar
+if [ ${#args[@]} -gt 0 ]; then
+    makoctl "${args[@]}" || notify-send -a Notifications "Action failed" "The notification action failed" 2>/dev/null || true
+fi
+pgrep -x waybar >/dev/null 2>&1 && pkill -RTMIN+8 waybar || true

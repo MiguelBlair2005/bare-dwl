@@ -8,44 +8,80 @@ notify() {
     notify-send -a Network "Network" "$1" 2>/dev/null || true
 }
 
+# Split a terse nmcli line on unescaped colons into arr[], unescaping \:
+# and \\. nmcli escapes literal colons in values as \:.
+split_terse() {
+    local line=$1 i c n
+    arr=()
+    local cur=""
+    i=0
+    while [ $i -lt ${#line} ]; do
+        c=${line:i:1}
+        if [ "$c" = '\' ] && [ $((i + 1)) -lt ${#line} ]; then
+            n=${line:i+1:1}
+            if [ "$n" = ":" ] || [ "$n" = '\' ]; then
+                cur+="$n"
+                i=$((i + 2))
+                continue
+            fi
+        fi
+        if [ "$c" = ":" ]; then
+            arr+=("$cur")
+            cur=""
+        else
+            cur+="$c"
+        fi
+        i=$((i + 1))
+    done
+    arr+=("$cur")
+}
+
 items=()
 actions=()
 add_item() { items+=("$1"); actions+=("$2"); }
 
+if ! nmcli -t -f GENERAL.STATE general status >/dev/null 2>&1; then
+    add_item "Network unavailable" ""
+    choice=$(printf '%s\n' "${items[@]}" | bemenu-themed -i -p "Network " -l 15 -c -W 0.4)
+    exit 0
+fi
+
 wifi_radio=$(nmcli -t -f WIFI radio wifi 2>/dev/null | head -n 1)
 active=$(nmcli -t -f NAME,DEVICE,TYPE connection show --active 2>/dev/null | grep -v ":lo:" | head -n 1)
-aname=$(printf '%s' "$active" | cut -d: -f1)
-adev=$(printf '%s' "$active" | cut -d: -f2)
-atype=$(printf '%s' "$active" | cut -d: -f3-)
+split_terse "$active"
+aname=${arr[0]:-}
+adev=${arr[1]:-}
+atype=${arr[2]:-}
 
 cur_ssid=""
 if [ "$atype" = "802-11-wireless" ]; then
     cur_ssid=$(nmcli -t -f IN-USE,SSID dev wifi 2>/dev/null | grep '^\*' | cut -d: -f2-)
     signal=$(nmcli -t -f IN-USE,SIGNAL dev wifi 2>/dev/null | grep '^\*' | cut -d: -f2)
     if [ -n "$cur_ssid" ]; then
-        add_item "Connected to $cur_ssid (${signal:-?}%)" ""
+        add_item "Connected to $cur_ssid (${signal:-?}%)" "device-disconnect $adev"
     else
-        add_item "Connected to $aname" ""
+        add_item "Connected to $aname" "device-disconnect $adev"
     fi
-    add_item "Disconnect Wi-Fi" "device-disconnect $adev"
 elif [ -n "$aname" ]; then
-    add_item "Connected: $aname" ""
-    add_item "Disconnect" "device-disconnect $adev"
+    add_item "Connected: $aname" "device-disconnect $adev"
 else
     add_item "Not connected" ""
 fi
 
 ssids=()
 if [ "$wifi_radio" = "enabled" ]; then
+    seen_ids=""
     while IFS= read -r line; do
-        ssid=${line%%:*}
-        rest=${line#*:}
-        signal=${rest%%:*}
+        split_terse "$line"
+        ssid=${arr[0]:-}
+        signal=${arr[1]:-}
         [ -n "$ssid" ] || continue
         [ "$ssid" = "$cur_ssid" ] && continue
+        case "$seen_ids" in *"|$ssid|"*) continue ;; esac
+        seen_ids="$seen_ids|$ssid|"
         ssids+=("$ssid")
         add_item "$ssid ($signal%)" "wifi-connect $((${#ssids[@]} - 1))"
-    done < <(nmcli -t -f SSID,SIGNAL dev wifi list --rescan no 2>/dev/null | sort -t: -k2,2nr | awk -F: '!seen[$1]++')
+    done < <(nmcli -t -f SSID,SIGNAL dev wifi list --rescan no 2>/dev/null | sort -t: -k2,2nr)
     add_item "Turn Wi-Fi off" "radio wifi off"
 else
     add_item "Turn Wi-Fi on" "radio wifi on"

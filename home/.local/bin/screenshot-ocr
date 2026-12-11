@@ -3,8 +3,25 @@
 # screenshot to text: select a region with slurp, capture it with grim,
 # OCR it with tesseract, and copy the result to the clipboard. Esc cancels.
 
-text="$(grim -g "$(slurp)" - 2>/dev/null | tesseract stdin stdout 2>/dev/null)"
-[ -z "$text" ] && exit 0
+command -v tesseract >/dev/null 2>&1 || {
+    notify-send -a OCR "Tesseract missing" "Install tesseract to use OCR" 2>/dev/null
+    exit 1
+}
 
-printf '%s' "$text" | wl-copy
-notify-send "OCR" "Text copied to clipboard"
+tmp=$(mktemp /tmp/ocr-XXXXXX.png)
+trap 'rm -f "$tmp"' EXIT
+
+grim -g "$(slurp)" "$tmp" 2>/dev/null || exit 0
+
+text=$(tesseract "$tmp" stdout 2>/dev/null)
+if [ -z "$text" ]; then
+    notify-send -a OCR "No text found" "OCR found no text in that region" 2>/dev/null
+    exit 0
+fi
+
+if printf '%s' "$text" | wl-copy; then
+    notify-send "OCR" "Text copied to clipboard"
+else
+    notify-send -a OCR "Copy failed" "Could not copy OCR text to the clipboard" 2>/dev/null
+    exit 1
+fi

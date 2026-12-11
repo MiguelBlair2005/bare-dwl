@@ -28,11 +28,13 @@ while :; do
     cpu_prev_idle=$idle
 
     mem_pct=$(awk '/MemTotal:/{t=$2} /MemAvailable:/{a=$2} END{if(t>0) printf "%d", (100*(t-a))/t}' /proc/meminfo)
+    mem_pct=${mem_pct:-0}
 
     bat=""
     for b in /sys/class/power_supply/BAT*; do
         [ -d "$b" ] || continue
         cap=$(cat "$b/capacity" 2>/dev/null)
+        [ -n "$cap" ] || continue
         case "$(cat "$b/status" 2>/dev/null)" in
             Charging|Full) bat="🔌${cap}%" ;;
             *) bat="🔋${cap}%" ;;
@@ -41,28 +43,28 @@ while :; do
     done
 
     net="📵"
-    conn=$(nmcli -t -f NAME,DEVICE,TYPE connection show --active 2>/dev/null | grep -v ":lo:" | head -n 1)
+    conn=$(timeout 5 nmcli -t -f NAME,DEVICE,TYPE connection show --active 2>/dev/null | grep -v ":lo:" | head -n 1)
     case "$conn" in
         *wireless*) net="📶" ;;
         ?*) net="🌐" ;;
     esac
 
     bt="BT off"
-    if bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
-        dev=$(bluetoothctl devices Connected 2>/dev/null | head -n 1 | cut -d' ' -f3- | cut -c1-18)
+    if timeout 5 bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
+        dev=$(timeout 5 bluetoothctl devices Connected 2>/dev/null | head -n 1 | cut -d' ' -f3- | cut -c1-18 | tr -d '^')
         if [ -n "$dev" ]; then
             bt="$dev"
         else
             bt="BT"
         fi
-    elif bluetoothctl show >/dev/null 2>&1; then
+    elif timeout 5 bluetoothctl show >/dev/null 2>&1; then
         bt="BT"
     fi
 
     paused=false
-    makoctl mode 2>/dev/null | grep -qx 'do-not-disturb' && paused=true
-    pending=$(makoctl list -j 2>/dev/null | jq 'length' 2>/dev/null)
-    history=$(makoctl history -j 2>/dev/null | jq 'length' 2>/dev/null)
+    timeout 5 makoctl mode 2>/dev/null | grep -qx 'do-not-disturb' && paused=true
+    pending=$(timeout 5 makoctl list -j 2>/dev/null | jq 'length' 2>/dev/null)
+    history=$(timeout 5 makoctl history -j 2>/dev/null | jq 'length' 2>/dev/null)
     pending=${pending:-0}
     history=${history:-0}
     if [ "$paused" = "true" ]; then
@@ -74,7 +76,8 @@ while :; do
     fi
 
     eye="^fg(808080)👁^fg()"
-    if [ -f "$HOME/.local/state/idle-inhibitor.pid" ] && kill -0 "$(cat "$HOME/.local/state/idle-inhibitor.pid" 2>/dev/null)" 2>/dev/null; then
+    ipid=$(cat "$HOME/.local/state/idle-inhibitor.pid" 2>/dev/null)
+    if [ -n "$ipid" ] && [ "$(cat "/proc/$ipid/comm" 2>/dev/null)" = "idle-inhibitor" ]; then
         eye="👁"
     fi
 
@@ -83,6 +86,6 @@ while :; do
     status="^lm(/home/miguel/.local/bin/idle-toggle)$eye^lm() · 🖥${cpu_pct}% · 🧠${mem_pct}%"
     [ -n "$bat" ] && status="$status · $bat"
     status="$status · ^lm(/home/miguel/.local/bin/network-menu)$net^lm() · ^lm(/home/miguel/.config/waybar/bluetooth-menu.sh)$bt^lm() · ^lm(/home/miguel/.config/waybar/notification-menu.sh)$notif^lm() · $clock"
-    dwlb -status all "$status" 2>/dev/null
+    dwlb -status all "$status" || echo "dwl-status: dwlb -status failed" >&2
     sleep 5
 done

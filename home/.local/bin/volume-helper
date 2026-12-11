@@ -59,6 +59,7 @@ done
 
 if [ "$CHANGE" -ne 0 ]; then
     VOLUME=$(get_sink_volume "$SINK")
+    case "$VOLUME" in (*[!0-9]*) exit 0 ;; esac
     VOLUME=$(( VOLUME + CHANGE ))
     pactl set-sink-volume "$SINK" "$(clamp "$VOLUME")%"
 elif [ "$VOLUME" -ge 0 ]; then
@@ -86,4 +87,4 @@ notify-send \
     --hint string:x-canonical-private-synchronous:volume \
     --hint "int:value:$VOLUME" \
     --transient \
-    "${TEXT}"
+    "${TEXT}" || echo "volume-helper: notify-send failed (notification daemon down?)" >&2

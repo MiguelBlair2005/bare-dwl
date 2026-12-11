@@ -14,6 +14,7 @@ LOCK_DIR="$HOME/.local/state"
 mkdir -p "$LOCK_DIR" "$(dirname "$LOG")"
 exec 9>"$LOCK"
 if ! flock -n 9; then
+  log "another run active, skipping"
   echo "another bare-dwl-push is running" >&2
   exit 0
 fi
@@ -23,7 +24,8 @@ notify() {
   command -v dunstify >/dev/null 2>&1 || return 0
   dunstify -u "$1" "$2" "$3" 2>/dev/null || true
 }
-fail() { log "FAIL $*"; notify critical "Dotfiles backup failed" "$*"; exit 1; }
+fail() { log "FAIL $*"; notify critical "Bare dwl backup failed" "$*"; exit 1; }
+trap 'fail "error at line $LINENO"' ERR
 
 [ -d "$REPO/.git" ] || fail "no git repo at $REPO"
 
@@ -32,6 +34,10 @@ while IFS= read -r -d '' rel; do
   src="$HOME/${rel#home/}"
   dst="$REPO/$rel"
   if [ ! -f "$src" ]; then
+    if [ -d "$src" ]; then
+      log "WARN tracked path is now a directory, skipping: $rel"
+      continue
+    fi
     rm -f "$dst"
     continue
   fi
@@ -59,7 +65,7 @@ for root in "$REPO/home/.config"/* "$REPO/home/.icons" "$REPO/home/bin"; do
   while IFS= read -r -d '' src; do
     base=$(basename "$src")
     case "$base" in
-      service.json|auth.json|*.bak|*.bak-*|*token*|*secret*|*.pem|*.key|*.p12|id_rsa*|id_ed25519*|.DS_Store) continue ;;
+      service.json|auth.json|*.bak|*.bak-*|*token*|*secret*|*password*|*credential*|*.pem|*.key|*.p12|id_rsa*|id_ed25519*|.DS_Store) continue ;;
     esac
     dst="$REPO/home/${src#$HOME/}"
     [ -f "$dst" ] && cmp -s "$src" "$dst" && continue
@@ -71,14 +77,14 @@ done
 # Dwl build snapshot: keep dwl-setup copies current.
 mkdir -p "$REPO/dwl-setup/dwl" "$REPO/dwl-setup/dwlb"
 if [ -f "$HOME/code/dwl/dwl.c" ]; then
-  cp -p "$HOME/code/dwl/dwl.c" "$HOME/code/dwl/Makefile" "$HOME/code/dwl/config.h" "$HOME/code/dwl/shiftview.c" "$REPO/dwl-setup/dwl/" || true
-  cp -p "$HOME/code/dwl/protocols/dwl-ipc-unstable-v2.xml" "$REPO/dwl-setup/" || true
+  cp -p "$HOME/code/dwl/dwl.c" "$HOME/code/dwl/Makefile" "$HOME/code/dwl/config.h" "$HOME/code/dwl/shiftview.c" "$REPO/dwl-setup/dwl/" || log "WARN snapshot copy failed: dwl sources"
+  cp -p "$HOME/code/dwl/protocols/dwl-ipc-unstable-v2.xml" "$REPO/dwl-setup/" || log "WARN snapshot copy failed: dwl ipc protocol"
 fi
 if [ -f "$HOME/code/dwlb/dwlb.c" ]; then
-  cp -p "$HOME/code/dwlb/dwlb.c" "$HOME/code/dwlb/config.h" "$REPO/dwl-setup/dwlb/" || true
+  cp -p "$HOME/code/dwlb/dwlb.c" "$HOME/code/dwlb/config.h" "$REPO/dwl-setup/dwlb/" || log "WARN snapshot copy failed: dwlb sources"
 fi
-install -m755 /usr/local/bin/dwl-session "$REPO/dwl-setup/dwl-session" 2>/dev/null || true
-install -m644 /usr/share/wayland-sessions/dwl.desktop "$REPO/dwl-setup/dwl.desktop" 2>/dev/null || true
+install -m755 /usr/local/bin/dwl-session "$REPO/dwl-setup/dwl-session" 2>/dev/null || log "WARN snapshot copy failed: dwl-session wrapper"
+install -m644 /usr/share/wayland-sessions/dwl.desktop "$REPO/dwl-setup/dwl.desktop" 2>/dev/null || log "WARN snapshot copy failed: dwl.desktop"
 
 cd "$REPO"
 git add -A
@@ -90,7 +96,7 @@ fi
 git commit -qm "Auto-sync dwl setup $(date '+%F %H:%M')"
 
 for attempt in 1 2 3 4 5; do
-  if git push -q origin "$BRANCH"; then
+  if git push origin "$BRANCH" >>"$LOG" 2>&1; then
     log "pushed $(git rev-parse --short HEAD)"
     exit 0
   fi
