@@ -1952,7 +1952,6 @@ xmlrpc-c-client
 xmlsec1
 xmlsec1-openssl
 xmodmap
-xorg-x11-server-Xwayland
 xorg-x11-xauth
 xorg-x11-xinit
 xprop
