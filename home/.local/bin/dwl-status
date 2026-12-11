@@ -40,21 +40,12 @@ while :; do
         break
     done
 
-    net="📵 offline"
+    net="📵"
     conn=$(nmcli -t -f NAME,DEVICE,TYPE connection show --active 2>/dev/null | grep -v ":lo:" | head -n 1)
-    if [ -n "$conn" ]; then
-        cname=$(printf '%s' "$conn" | cut -d: -f1)
-        ctype=$(printf '%s' "$conn" | cut -d: -f3-)
-        case "$ctype" in
-            *wireless*)
-                ssid=$(nmcli -t -f IN-USE,SSID dev wifi 2>/dev/null | grep '^\*' | cut -d: -f2-)
-                net="📶 $(printf '%s' "${ssid:-$cname}" | cut -c1-18)"
-                ;;
-            *)
-                net="🌐 $(printf '%s' "$cname" | cut -c1-18)"
-                ;;
-        esac
-    fi
+    case "$conn" in
+        *wireless*) net="📶" ;;
+        ?*) net="🌐" ;;
+    esac
 
     bt="⚪ BT off"
     if bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
