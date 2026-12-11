@@ -54,7 +54,7 @@ done
 # backups are excluded here and by the repo .gitignore as a second net.
 for root in "$REPO/home/.config"/* "$REPO/home/.icons" "$REPO/home/bin"; do
   [ -d "$root" ] || continue
-  live_root="$HOME/${root#$REPO/}"
+  live_root="$HOME/${root#$REPO/home/}"
   [ -d "$live_root" ] || continue
   while IFS= read -r -d '' src; do
     base=$(basename "$src")
@@ -65,7 +65,7 @@ for root in "$REPO/home/.config"/* "$REPO/home/.icons" "$REPO/home/bin"; do
     [ -f "$dst" ] && cmp -s "$src" "$dst" && continue
     mkdir -p "$(dirname "$dst")"
     cp -p "$src" "$dst"
-  done < <(find "$live_root" \( -type d \( -name node_modules -o -name __pycache__ -o -name .cache -o -name Cache -o -name "Code Cache" \) -prune \) -o -type f -size -1M -print0)
+  done < <(find "$live_root" \( -type d \( -name node_modules -o -name __pycache__ -o -name .cache -o -name Cache -o -name "Code Cache" \) -prune \) -o -type f -size -1048576c -print0)
 done
 
 # Dwl build snapshot: keep dwl-setup copies current.
