@@ -25,9 +25,8 @@ static int log_level = WLR_ERROR;
 
 static const Rule rules[] = {
 	/* app_id             title       tags mask     isfloating   monitor */
-	{ "Gimp_EXAMPLE",     NULL,       0,            1,           -1 }, /* Start on currently visible tags floating, not tiled */
-	{ "firefox_EXAMPLE",  NULL,       1 << 8,       0,           -1 }, /* Start on ONLY tag "9" */
-    /* default/example rule: can be changed but cannot be eliminated; at least one rule must exist */
+	{ "helium",           NULL,       0,            0,           -1 }, /* Helium browser: tiled on current tags */
+    /* at least one rule must exist */
 };
 
 /* layout(s) */
@@ -229,6 +228,6 @@ static const Button buttons[] = {
 };
 
 static const Axis axes[] = {
-	{ MODKEY, AxisUp,   spawn, SHCMD("volume-up_EXAMPLE") },
-	{ MODKEY, AxisDown, spawn, SHCMD("volume-down_EXAMPLE") },
+	{ MODKEY, AxisUp,   spawn, SHCMD("/home/miguel/.local/bin/volume-helper -i") },
+	{ MODKEY, AxisDown, spawn, SHCMD("/home/miguel/.local/bin/volume-helper -d") },
 };

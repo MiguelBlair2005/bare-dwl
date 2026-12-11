@@ -1,3 +1,3 @@
 #!/bin/sh
-export XDG_CURRENT_DESKTOP=wlroots
+export XDG_CURRENT_DESKTOP=wlroots XDG_SESSION_DESKTOP=dwl
 exec /usr/local/bin/dwl -s '/home/miguel/.local/bin/dwl-autostart >>/home/miguel/.local/share/dwl-autostart.log 2>&1; /usr/local/bin/dwlb -ipc -font "Noto Sans Mono:size=14"'

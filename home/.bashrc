@@ -6,9 +6,14 @@ if [ -f /etc/bashrc ]; then
 fi
 
 # User specific environment
-if ! [[ "$PATH" =~ "$HOME/.local/bin:$HOME/bin:" ]]; then
-    PATH="$HOME/.local/bin:$HOME/bin:$PATH"
-fi
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) PATH="$HOME/.local/bin:$PATH" ;;
+esac
+case ":$PATH:" in
+    *":$HOME/bin:"*) ;;
+    *) PATH="$HOME/bin:$PATH" ;;
+esac
 export PATH
 
 # Uncomment the following line if you don't like systemctl's auto-paging feature:
@@ -24,16 +29,12 @@ if [ -d ~/.bashrc.d ]; then
 fi
 unset rc
 
-
-# Added by Antigravity CLI installer
-export PATH="/home/miguel/.local/bin:$PATH"
-
 # opencode
-export PATH=/home/miguel/.opencode/bin:$PATH
+case ":$PATH:" in
+    *":$HOME/.opencode/bin:"*) ;;
+    *) PATH="$HOME/.opencode/bin:$PATH" ;;
+esac
+export PATH
 
-# >>> grok installer >>>
-export PATH="$HOME/.grok/bin:$PATH"
-[[ -r "$HOME/.grok/completions/bash/grok.bash" ]] && source "$HOME/.grok/completions/bash/grok.bash"
-# <<< grok installer <<<
 . "$HOME/.cargo/env"
 stty susp undef 2>/dev/null

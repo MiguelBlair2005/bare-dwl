@@ -71,3 +71,7 @@ Secrets and machine-local state stay off GitHub. Copy them by hand:
 - browser profiles and caches. AppImages go in `~/Applications` by hand: T3 Code from the official pingdotgg/t3code release, Helium and Cursor from their sites.
 
 Reinstall apps separately: OpenCode, T3 Code, Cursor, Helium.
+
+## Extra binaries not in this repo
+
+- `~/.local/bin/noodle` is a build of github.com/poteto/noodle v0.1.5 (Go, built 2026-11-27). It is not committed here. Rebuild it from upstream or copy the binary by hand on a fresh machine.

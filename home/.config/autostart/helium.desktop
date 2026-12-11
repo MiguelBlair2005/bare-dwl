@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Helium
+Exec=/usr/bin/helium
+Terminal=false
+X-GNOME-Autostart-enabled=true

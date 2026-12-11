@@ -6,9 +6,5 @@ if [ -f ~/.bashrc ]; then
 fi
 
 # User specific environment and startup programs
-
-
-# Added by Antigravity CLI installer
-export PATH="/home/miguel/.local/bin:$PATH"
-. "$HOME/.cargo/env"
+# PATH and cargo env are handled in ~/.bashrc, sourced above.
 
