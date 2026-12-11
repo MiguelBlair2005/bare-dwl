@@ -20,5 +20,5 @@ systemctl --user start app-Handy@autostart.service app-helium@autostart.service 
 # Status feed for the dwlb bar: clock, cpu, memory, battery, bluetooth, notifications.
 # With IPC, dwlb shows tags and title on its own.
 /home/miguel/.local/bin/dwl-status &
-opencode service start &
+systemctl --user is-active opencode-service >/dev/null 2>&1 || systemd-run --user --collect --unit=opencode-service /home/miguel/.opencode/bin/opencode serve --service >/dev/null 2>&1 &
 /home/miguel/Applications/T3-Code.AppImage &
