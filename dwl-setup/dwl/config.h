@@ -124,6 +124,7 @@ static const char *menucmd[] = { "bemenu-run", "-i", "-c", "-l", "15", "-W", "0.
 static const char *clipcmd[] = { "/home/miguel/.local/bin/clip-bemenu-paste", NULL };
 static const char *thunarcmd[] = { "thunar", NULL };
 static const char *ocrcmd[] = { "/home/miguel/.local/bin/screenshot-ocr", NULL };
+static const char *powermenu[] = { "/home/miguel/.local/bin/power-menu", NULL };
 static const char *handycmd[] = { "handy", "--toggle-transcription", NULL };
 static const char *handypostcmd[] = { "handy", "--toggle-post-process", NULL };
 static const int tap_super_launcher = 1;
@@ -192,8 +193,8 @@ static const Key keys[] = {
 	{ 0,                         XKB_KEY_F9,         spawn,           SHCMD("/home/miguel/.local/bin/volume-helper --limit 100 --increase 5") },
 	{ WLR_MODIFIER_CTRL,         XKB_KEY_space,      spawn,           {.v = handycmd} },
 	{ WLR_MODIFIER_CTRL|WLR_MODIFIER_SHIFT, XKB_KEY_space, spawn,     {.v = handypostcmd} },
-	{ WLR_MODIFIER_CTRL|WLR_MODIFIER_ALT, XKB_KEY_Delete, spawn,      SHCMD("swaynag -t warning -m 'Power menu' -B 'Lock' 'swaylock' -B 'Logout' 'pkill -x dwl' -B 'Suspend' 'systemctl suspend' -B 'Reboot' 'systemctl reboot' -B 'Shutdown' 'systemctl poweroff'") },
-	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_e,          spawn,           SHCMD("swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit dwl?' -B 'Yes, exit dwl' 'pkill -x dwl'") },
+	{ WLR_MODIFIER_CTRL|WLR_MODIFIER_ALT, XKB_KEY_Delete, spawn,      {.v = powermenu} },
+	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_e,          spawn,           SHCMD("/home/miguel/.local/bin/power-menu exit") },
 	{ 0,                         XKB_KEY_XF86MonBrightnessDown, spawn, SHCMD("brightnessctl -q set 5%-") },
 	{ 0,                         XKB_KEY_XF86MonBrightnessUp, spawn,   SHCMD("brightnessctl -q set +5%") },
 	{ 0,                         XKB_KEY_XF86AudioRaiseVolume, spawn, SHCMD("/home/miguel/.local/bin/volume-helper --limit 100 --increase 5") },

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Power menu: Lock, Logout, Suspend, Reboot, Shutdown via bemenu.
+# Usage: power-menu [exit]   exit preselects Logout.
+
+args=(-i -p "Power " -l 5 -c -W 0.3)
+[ "${1:-}" = "exit" ] && args+=(-I 1)
+
+choice=$(printf '%s\n' Lock Logout Suspend Reboot Shutdown | bemenu-themed "${args[@]}")
+
+case "$choice" in
+    Lock) swaylock -f ;;
+    Logout) pkill -x dwl ;;
+    Suspend) systemctl suspend ;;
+    Reboot) systemctl reboot ;;
+    Shutdown) systemctl poweroff ;;
+esac
