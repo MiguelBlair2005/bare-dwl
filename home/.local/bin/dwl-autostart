@@ -16,7 +16,8 @@ swayidle -w \
     lock 'swaylock -f' \
     unlock 'pkill -xu "$USER" -SIGUSR1 swaylock' &
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_SESSION_TYPE 2>/dev/null || true
-systemctl --user start app-Handy@autostart.service app-helium@autostart.service 'app-gnome\x2dkeyring\x2dpkcs11@autostart.service' 'app-gnome\x2dkeyring\x2dsecrets@autostart.service' 'app-gnome\x2dkeyring\x2dssh@autostart.service' 'app-lxqt\x2dpolicykit\x2dagent@autostart.service' &
+systemctl --user start app-Handy@autostart.service app-helium@autostart.service 'app-gnome\x2dkeyring\x2dpkcs11@autostart.service' 'app-gnome\x2dkeyring\x2dsecrets@autostart.service' 'app-gnome\x2dkeyring\x2dssh@autostart.service' &
+[ -x /usr/libexec/lxqt-policykit-agent ] && /usr/libexec/lxqt-policykit-agent &
 # Status feed for the dwlb bar: clock, cpu, memory, battery, bluetooth, notifications.
 # With IPC, dwlb shows tags and title on its own.
 /home/miguel/.local/bin/dwl-status &

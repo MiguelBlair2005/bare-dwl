@@ -51,7 +51,14 @@ read -r cmd arg <<<"$action"
 
 case "$cmd" in
     power)
-        bluetoothctl power "$arg"
+        if [ "$arg" = "on" ]; then
+            rfkill unblock bluetooth 2>/dev/null || true
+        fi
+        if bluetoothctl power "$arg" >/dev/null 2>&1; then
+            notify "Bluetooth $arg"
+        else
+            notify "Could not turn Bluetooth $arg"
+        fi
         ;;
     connect|disconnect)
         if bluetoothctl "$cmd" "$arg" | grep -q 'successful'; then
