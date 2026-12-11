@@ -73,9 +73,14 @@ while :; do
         notif="🔔${history}"
     fi
 
+    eye="^fg(808080)👁^fg()"
+    if [ -f "$HOME/.local/state/idle-inhibitor.pid" ] && kill -0 "$(cat "$HOME/.local/state/idle-inhibitor.pid" 2>/dev/null)" 2>/dev/null; then
+        eye="👁"
+    fi
+
     clock=$(date '+%b %-e %a %I:%M %p')
 
-    status="🖥${cpu_pct}% · 🧠${mem_pct}%"
+    status="^lm(/home/miguel/.local/bin/idle-toggle)$eye^lm() · 🖥${cpu_pct}% · 🧠${mem_pct}%"
     [ -n "$bat" ] && status="$status · $bat"
     status="$status · ^lm(/home/miguel/.local/bin/network-menu)$net^lm() · ^lm(/home/miguel/.config/waybar/bluetooth-menu.sh)$bt^lm() · ^lm(/home/miguel/.config/waybar/notification-menu.sh)$notif^lm() · $clock"
     dwlb -status all "$status" 2>/dev/null

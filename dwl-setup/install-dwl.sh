@@ -27,6 +27,11 @@ cp "$SETUP/dwl-ipc-unstable-v2.xml" "$HOME/code/dwlb/protocols/"
 make -C "$HOME/code/dwlb"
 sudo make -C "$HOME/code/dwlb" install
 
+mkdir -p /tmp/idle-inhibitor-build
+wayland-scanner client-header /usr/share/wayland-protocols/unstable/idle-inhibit/idle-inhibit-unstable-v1.xml /tmp/idle-inhibitor-build/idle-inhibit-v1-protocol.h
+wayland-scanner private-code /usr/share/wayland-protocols/unstable/idle-inhibit/idle-inhibit-unstable-v1.xml /tmp/idle-inhibitor-build/idle-inhibit-v1-protocol.c
+gcc -O2 -I/tmp/idle-inhibitor-build -o "$HOME/.local/bin/idle-inhibitor" "$SETUP/idle-inhibitor.c" /tmp/idle-inhibitor-build/idle-inhibit-v1-protocol.c $(pkg-config --cflags --libs wayland-client)
+
 sudo install -m755 "$SETUP/dwl-session" /usr/local/bin/dwl-session
 sudo install -D -m644 "$SETUP/dwl.desktop" /usr/share/wayland-sessions/dwl.desktop
 sudo install -D -m644 "$SETUP/dwl.desktop" /usr/local/share/wayland-sessions/dwl.desktop

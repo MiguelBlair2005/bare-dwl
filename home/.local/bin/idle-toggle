@@ -1,0 +1,11 @@
+#!/bin/sh
+# Toggle the Wayland idle inhibitor used by the dwlb bar eyeball.
+pidfile="$HOME/.local/state/idle-inhibitor.pid"
+mkdir -p "$(dirname "$pidfile")"
+if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; then
+    kill "$(cat "$pidfile")"
+    rm -f "$pidfile"
+else
+    rm -f "$pidfile"
+    setsid /home/miguel/.local/bin/idle-inhibitor >/dev/null 2>&1 &
+fi
