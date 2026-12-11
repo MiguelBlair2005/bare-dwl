@@ -47,16 +47,16 @@ while :; do
         ?*) net="🌐" ;;
     esac
 
-    bt="⚪ BT off"
+    bt="BT off"
     if bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
         dev=$(bluetoothctl devices Connected 2>/dev/null | head -n 1 | cut -d' ' -f3- | cut -c1-18)
         if [ -n "$dev" ]; then
-            bt="🔵 $dev"
+            bt="$dev"
         else
-            bt="🔵 BT"
+            bt="BT"
         fi
     elif bluetoothctl show >/dev/null 2>&1; then
-        bt="⚪ BT"
+        bt="BT"
     fi
 
     paused=false
