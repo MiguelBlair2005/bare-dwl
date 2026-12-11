@@ -86,7 +86,7 @@ while :; do
 
     status="🖥 ${cpu_pct}% 🧠 ${mem_pct}%"
     [ -n "$bat" ] && status="$status $bat"
-    status="$status $net $bt $notif $clock"
+    status="$status ^lm(nm-connection-editor)$net^lm() $bt $notif $clock"
     dwlb -status all "$status" 2>/dev/null
     sleep 5
 done
