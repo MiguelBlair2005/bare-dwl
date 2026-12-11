@@ -24,13 +24,19 @@ swayidle -w \
     timeout 60 'wlopm --off eDP-1' \
          resume 'wlopm --on eDP-1' \
     timeout 180 'swaylock -f' \
-    timeout 480 'systemctl hibernate' \
+    timeout 480 'systemctl suspend' \
     before-sleep 'swaylock -f' \
     lock 'swaylock -f' \
     unlock 'pkill -xu "$USER" -SIGUSR1 swaylock' &
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP 2>/dev/null || true
 systemctl --user mask app-blueman@autostart.service 'app-nm\x2dapplet@autostart.service' 2>/dev/null || true
 sh -c 'systemctl --user is-active dwl-graphical-holder >/dev/null 2>&1 || systemd-run --user --unit=dwl-graphical-holder --collect -p BindsTo=graphical-session.target -p After=graphical-session.target /bin/sleep infinity >/dev/null 2>&1; busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus StartServiceByName su org.freedesktop.portal.Desktop 0 >/dev/null 2>&1' &
+# Wait briefly for the PAM keyring daemon to claim the secrets name, so
+# early app launches cannot spawn a second D-Bus activated daemon.
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    busctl --user status org.freedesktop.secrets >/dev/null 2>&1 && break
+    sleep 0.2
+done
 systemctl --user start app-Handy@autostart.service app-helium@autostart.service &
 [ -x /usr/libexec/lxqt-policykit-agent ] && /usr/libexec/lxqt-policykit-agent &
 # Status feed for the dwlb bar: clock, cpu, memory, battery, bluetooth, notifications.

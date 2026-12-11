@@ -1669,14 +1669,14 @@ dwl_ipc_output_set_client_tags(struct wl_client *client, struct wl_resource *res
 	if (!selected_client)
 		return;
 
-	newtags = (selected_client->tags & and_tags) ^ xor_tags;
+	newtags = ((selected_client->tags & and_tags) ^ xor_tags) & TAGMASK;
 	if (!newtags)
 		return;
 
 	selected_client->tags = newtags;
 	if (selmon == monitor)
 		focusclient(focustop(monitor), 1);
-	arrange(selmon);
+	arrange(monitor);
 	printstatus();
 }
 
@@ -1856,38 +1856,63 @@ void focusdir(const Arg *arg)
 	/* Focus the left, right, up, down client relative to the current focused client on selmon */
   int dist=INT_MAX;
   Client *c, *sel = focustop(selmon);
-  Client *newsel = NULL;
+  Client *newsel = NULL, *prev = NULL, *next = NULL;
   int newdist=INT_MAX;
+  int scx, scy, cx, cy, seen_sel = 0;
 
   if (!sel || sel->isfullscreen)
 	  return;
+
+  scx = sel->geom.x + sel->geom.width / 2;
+  scy = sel->geom.y + sel->geom.height / 2;
 
   wl_list_for_each(c, &clients, link) {
     if (!VISIBLEON(c, selmon))
       continue; /* skip non visible windows */
 
-    if (arg->ui == 0 && sel->geom.x <= c->geom.x) {
+    cx = c->geom.x + c->geom.width / 2;
+    cy = c->geom.y + c->geom.height / 2;
+
+    if (arg->ui == 0 && cx >= scx) {
       /* Client isn't on our left */
       continue;
     }
-    if (arg->ui == 1 && sel->geom.x >= c->geom.x) {
+    if (arg->ui == 1 && cx <= scx) {
       /* Client isn't on our right */
       continue;
     }
-    if (arg->ui == 2 && sel->geom.y <= c->geom.y) {
+    if (arg->ui == 2 && cy >= scy) {
       /* Client isn't above us */
       continue;
     }
-    if (arg->ui == 3 && sel->geom.y >= c->geom.y) {
+    if (arg->ui == 3 && cy <= scy) {
       /* Client isn't below us */
       continue;
     }
 
-    dist=abs(sel->geom.x-c->geom.x)+abs(sel->geom.y-c->geom.y);
+    dist=abs(scx-cx)+abs(scy-cy);
     if (dist < newdist){
       newdist = dist;
       newsel=c;
     }
+  }
+  if (!newsel) {
+    /* Centers coincide, as in monocle: fall back to stack order. */
+    wl_list_for_each(c, &clients, link) {
+      if (!VISIBLEON(c, selmon))
+        continue;
+      if (c == sel) {
+        seen_sel = 1;
+        continue;
+      }
+      if (!seen_sel)
+        prev = c;
+      else if (!next)
+        next = c;
+    }
+    newsel = (arg->ui == 0 || arg->ui == 2) ? prev : next;
+    if (!newsel)
+      newsel = (arg->ui == 0 || arg->ui == 2) ? next : prev;
   }
   if (newsel != NULL){
     focusclient(newsel, 1);
@@ -2005,6 +2030,7 @@ keybinding(uint32_t mods, xkb_keysym_t sym)
 }
 
 static int super_down = 0, super_combo = 0;
+static uint32_t super_down_keycode = 0;
 
 void
 keypress(struct wl_listener *listener, void *data)
@@ -2032,17 +2058,20 @@ keypress(struct wl_listener *listener, void *data)
 	 * held cancels the tap, so Super combos keep working. */
 	if (group->keysyms[0] == XKB_KEY_Super_L || group->keysyms[0] == XKB_KEY_Super_R) {
 		if (event->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
-			if (!super_down && (group->mods & ~WLR_MODIFIER_LOGO) == 0) {
+			if (!super_down && (group->mods & ~(WLR_MODIFIER_LOGO | WLR_MODIFIER_CAPS | WLR_MODIFIER_MOD2)) == 0) {
 				super_down = 1;
+				super_down_keycode = keycode;
 				super_combo = 0;
 			}
 		} else {
-			if (super_down && !super_combo && tap_super_launcher && !locked) {
-				Arg a = {.v = taplaunchcmd};
-				spawn(&a);
+			if (keycode == super_down_keycode) {
+				if (super_down && !super_combo && tap_super_launcher && !locked) {
+					Arg a = {.v = taplaunchcmd};
+					spawn(&a);
+				}
+				super_down = 0;
+				super_combo = 0;
 			}
-			super_down = 0;
-			super_combo = 0;
 		}
 	} else if (super_down && event->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
 		super_combo = 1;
@@ -2281,6 +2310,16 @@ movestack(const Arg *arg)
 
 	if (wl_list_length(&clients) <= 1) {
 		return;
+	}
+
+	{
+		int visible_count = 0;
+		Client *vc;
+		wl_list_for_each(vc, &clients, link)
+			if (VISIBLEON(vc, selmon))
+				visible_count++;
+		if (visible_count < 2)
+			return;
 	}
 
 	if (arg->i > 0) {
@@ -3191,8 +3230,6 @@ setup(void)
 
 	wl_global_create(dpy, &zdwl_ipc_manager_v2_interface, 2, NULL, dwl_ipc_manager_bind);
 
-	wl_global_create(dpy, &zdwl_ipc_manager_v2_interface, 2, NULL, dwl_ipc_manager_bind);
-
 	/* Make sure XWayland clients don't connect to the parent X server,
 	 * e.g when running in the x11 backend or the wayland backend and the
 	 * compositor has Xwayland support */
@@ -3293,6 +3330,9 @@ tile(Monitor *m)
 void
 togglebar(const Arg *arg) {
 	DwlIpcOutput *ipc_output;
+
+	if (!selmon)
+		return;
 	wl_list_for_each(ipc_output, &selmon->dwl_ipc_outputs, link)
 		zdwl_ipc_output_v2_send_toggle_visibility(ipc_output->resource);
 }

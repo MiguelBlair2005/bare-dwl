@@ -53,9 +53,8 @@ static const MonitorRule monrules[] = {
 /* keyboard */
 static const struct xkb_rule_names xkb_rules = {
 	/* can specify fields: rules, model, layout, variant, options */
-	/* example:
-	.options = "ctrl:nocaps",
-	*/
+	.model = "pc105",
+	.layout = "us",
 	.options = NULL,
 };
 
@@ -186,16 +185,16 @@ static const Key keys[] = {
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_o,          spawn,           {.v = ocrcmd} },
 	{ MODKEY,                    XKB_KEY_s,          setlayout,       {.v = &layouts[0]} },
 	{ 0,                         XKB_KEY_F1,         spawn,           SHCMD("pkill wlsunset || wlsunset -t 1000 -T 1001") },
-	{ 0,                         XKB_KEY_F5,         spawn,           SHCMD("brightnessctl set 5%-") },
-	{ 0,                         XKB_KEY_F6,         spawn,           SHCMD("brightnessctl set 5%+") },
+	{ 0,                         XKB_KEY_F5,         spawn,           SHCMD("brightnessctl -d intel_backlight set 5%-") },
+	{ 0,                         XKB_KEY_F6,         spawn,           SHCMD("brightnessctl -d intel_backlight set 5%+") },
 	{ 0,                         XKB_KEY_F8,         spawn,           SHCMD("/home/miguel/.local/bin/volume-helper --limit 100 --decrease 5") },
 	{ 0,                         XKB_KEY_F9,         spawn,           SHCMD("/home/miguel/.local/bin/volume-helper --limit 100 --increase 5") },
 	{ WLR_MODIFIER_CTRL,         XKB_KEY_space,      spawn,           {.v = handycmd} },
 	{ WLR_MODIFIER_CTRL|WLR_MODIFIER_SHIFT, XKB_KEY_space, spawn,     {.v = handypostcmd} },
 	{ WLR_MODIFIER_CTRL|WLR_MODIFIER_ALT, XKB_KEY_Delete, spawn,      {.v = powermenu} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_e,          spawn,           SHCMD("/home/miguel/.local/bin/power-menu exit") },
-	{ 0,                         XKB_KEY_XF86MonBrightnessDown, spawn, SHCMD("brightnessctl -q set 5%-") },
-	{ 0,                         XKB_KEY_XF86MonBrightnessUp, spawn,   SHCMD("brightnessctl -q set +5%") },
+	{ 0,                         XKB_KEY_XF86MonBrightnessDown, spawn, SHCMD("brightnessctl -q -d intel_backlight set 5%-") },
+	{ 0,                         XKB_KEY_XF86MonBrightnessUp, spawn,   SHCMD("brightnessctl -q -d intel_backlight set +5%") },
 	{ 0,                         XKB_KEY_XF86AudioRaiseVolume, spawn, SHCMD("/home/miguel/.local/bin/volume-helper --limit 100 --increase 5") },
 	{ 0,                         XKB_KEY_XF86AudioLowerVolume, spawn, SHCMD("/home/miguel/.local/bin/volume-helper --limit 100 --decrease 5") },
 	{ 0,                         XKB_KEY_XF86AudioMute,      spawn,    SHCMD("pactl set-sink-mute @DEFAULT_SINK@ toggle") },

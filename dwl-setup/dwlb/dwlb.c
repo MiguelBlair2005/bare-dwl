@@ -972,7 +972,8 @@ dwl_wm_output_layout(void *data, struct zdwl_ipc_output_v2 *dwl_wm_output,
 {
 	Bar *bar = (Bar *)data;
 
-	bar->last_layout_idx = bar->layout_idx;
+	if (layout != bar->layout_idx)
+		bar->last_layout_idx = bar->layout_idx;
 	bar->layout_idx = layout;
 }
 
@@ -1003,11 +1004,10 @@ dwl_wm_output_layout_symbol(void *data, struct zdwl_ipc_output_v2 *dwl_wm_output
 {
 	Bar *bar = (Bar *)data;
 
-	if (layouts[bar->layout_idx])
-		free(layouts[bar->layout_idx]);
-	if (!(layouts[bar->layout_idx] = strdup(layout)))
+	if (bar->layout && bar->layout != layouts[bar->layout_idx])
+		free(bar->layout);
+	if (!(bar->layout = strdup(layout)))
 		EDIE("strdup");
-	bar->layout = layouts[bar->layout_idx];
 }
 
 static void
@@ -1086,7 +1086,7 @@ handle_global(void *data, struct wl_registry *registry,
 	} else if (!strcmp(interface, zxdg_output_manager_v1_interface.name)) {
 		output_manager = wl_registry_bind(registry, name, &zxdg_output_manager_v1_interface, 2);
 	} else if (!strcmp(interface, zdwl_ipc_manager_v2_interface.name)) {
-		if (ipc) {
+		if (ipc && !dwl_wm) {
 			dwl_wm = wl_registry_bind(registry, name, &zdwl_ipc_manager_v2_interface, 2);
 			zdwl_ipc_manager_v2_add_listener(dwl_wm, &dwl_wm_listener, NULL);
 		}
@@ -1349,15 +1349,17 @@ parse_into_customtext(CustomText *ct, char *text)
 		uint32_t x = 0;
 		size_t str_pos = 0;
 
-		Button *left_button = NULL;
-		Button *middle_button = NULL;
-		Button *right_button = NULL;
-		Button *scrollup_button = NULL;
-		Button *scrolldown_button = NULL;
+		int left_idx = -1;
+		int middle_idx = -1;
+		int right_idx = -1;
+		int scrollup_idx = -1;
+		int scrolldown_idx = -1;
 	
 		for (char *p = text; *p && str_pos < sizeof(ct->text) - 1; p++) {
 			if (state == UTF8_ACCEPT && *p == '^') {
 				p++;
+				if (!*p)
+					break;
 				if (*p != '^') {
 					char *arg, *end;
 					if (!(arg = strchr(p, '(')) || !(end = strchr(arg + 1, ')')))
@@ -1370,8 +1372,8 @@ parse_into_customtext(CustomText *ct, char *text)
 						ARRAY_APPEND(ct->colors, ct->colors_l, ct->colors_c, color);
 						if (!*arg)
 							color->color = inactive_bg_color;
-						else
-							parse_color(arg, &color->color);
+						else if (parse_color(arg, &color->color) != 0)
+							color->color = inactive_bg_color;
 						color->bg = true;
 						color->start = ct->text + str_pos;
 					} else if (!strcmp(p, "fg")) {
@@ -1379,59 +1381,69 @@ parse_into_customtext(CustomText *ct, char *text)
 						ARRAY_APPEND(ct->colors, ct->colors_l, ct->colors_c, color);
 						if (!*arg)
 							color->color = inactive_fg_color;
-						else
-							parse_color(arg, &color->color);
+						else if (parse_color(arg, &color->color) != 0)
+							color->color = inactive_fg_color;
 						color->bg = false;
 						color->start = ct->text + str_pos;
 					} else if (!strcmp(p, "lm")) {
-						if (left_button) {
-							left_button->x2 = x;
-							left_button = NULL;
+						if (left_idx >= 0) {
+							ct->buttons[left_idx].x2 = x;
+							left_idx = -1;
 						} else if (*arg) {
-							ARRAY_APPEND(ct->buttons, ct->buttons_l, ct->buttons_c, left_button);
-							left_button->btn = BTN_LEFT;
-							snprintf(left_button->command, sizeof left_button->command, "%s", arg);
-							left_button->x1 = x;
+							Button *nb;
+							ARRAY_APPEND(ct->buttons, ct->buttons_l, ct->buttons_c, nb);
+							nb->btn = BTN_LEFT;
+							snprintf(nb->command, sizeof nb->command, "%s", arg);
+							nb->x1 = x;
+							left_idx = (int)ct->buttons_l - 1;
 						}
 					} else if (!strcmp(p, "mm")) {
-						if (middle_button) {
-							middle_button->x2 = x;
-							middle_button = NULL;
+						if (middle_idx >= 0) {
+							ct->buttons[middle_idx].x2 = x;
+							middle_idx = -1;
 						} else if (*arg) {
-							ARRAY_APPEND(ct->buttons, ct->buttons_l, ct->buttons_c, middle_button);
-							middle_button->btn = BTN_MIDDLE;
-							snprintf(middle_button->command, sizeof middle_button->command, "%s", arg);
-							middle_button->x1 = x;
+							Button *nb;
+							ARRAY_APPEND(ct->buttons, ct->buttons_l, ct->buttons_c, nb);
+							nb->btn = BTN_MIDDLE;
+							snprintf(nb->command, sizeof nb->command, "%s", arg);
+							nb->x1 = x;
+							middle_idx = (int)ct->buttons_l - 1;
 						}
 					} else if (!strcmp(p, "rm")) {
-						if (right_button) {
-							right_button->x2 = x;
-							right_button = NULL;
+						if (right_idx >= 0) {
+							ct->buttons[right_idx].x2 = x;
+							right_idx = -1;
 						} else if (*arg) {
-							ARRAY_APPEND(ct->buttons, ct->buttons_l, ct->buttons_c, right_button);
-							right_button->btn = BTN_RIGHT;
-							snprintf(right_button->command, sizeof right_button->command, "%s", arg);
-							right_button->x1 = x;
+							Button *nb;
+							ARRAY_APPEND(ct->buttons, ct->buttons_l, ct->buttons_c, nb);
+							nb->btn = BTN_RIGHT;
+							snprintf(nb->command, sizeof nb->command, "%s", arg);
+							nb->x1 = x;
+							right_idx = (int)ct->buttons_l - 1;
 						}
 					} else if (!strcmp(p, "us")) {
-						if (scrollup_button) {
-							scrollup_button->x2 = x;
-							scrollup_button = NULL;
+						if (scrollup_idx >= 0) {
+							ct->buttons[scrollup_idx].x2 = x;
+							scrollup_idx = -1;
 						} else if (*arg) {
-							ARRAY_APPEND(ct->buttons, ct->buttons_l, ct->buttons_c, scrollup_button);
-							scrollup_button->btn = WheelUp;
-							snprintf(scrollup_button->command, sizeof scrollup_button->command, "%s", arg);
-							scrollup_button->x1 = x;
+							Button *nb;
+							ARRAY_APPEND(ct->buttons, ct->buttons_l, ct->buttons_c, nb);
+							nb->btn = WheelUp;
+							snprintf(nb->command, sizeof nb->command, "%s", arg);
+							nb->x1 = x;
+							scrollup_idx = (int)ct->buttons_l - 1;
 						}
 					} else if (!strcmp(p, "ds")) {
-						if (scrolldown_button) {
-							scrolldown_button->x2 = x;
-							scrolldown_button = NULL;
+						if (scrolldown_idx >= 0) {
+							ct->buttons[scrolldown_idx].x2 = x;
+							scrolldown_idx = -1;
 						} else if (*arg) {
-							ARRAY_APPEND(ct->buttons, ct->buttons_l, ct->buttons_c, scrolldown_button);
-							scrolldown_button->btn = WheelDown;
-							snprintf(scrolldown_button->command, sizeof scrolldown_button->command, "%s", arg);
-							scrolldown_button->x1 = x;
+							Button *nb;
+							ARRAY_APPEND(ct->buttons, ct->buttons_l, ct->buttons_c, nb);
+							nb->btn = WheelDown;
+							snprintf(nb->command, sizeof nb->command, "%s", arg);
+							nb->x1 = x;
+							scrolldown_idx = (int)ct->buttons_l - 1;
 						}
 					} 
 
@@ -1460,16 +1472,16 @@ parse_into_customtext(CustomText *ct, char *text)
 			x += kern + glyph->advance.x;
 		}
 
-		if (left_button)
-			left_button->x2 = x;
-		if (middle_button)
-			middle_button->x2 = x;
-		if (right_button)
-			right_button->x2 = x;
-		if (scrollup_button)
-			scrollup_button->x2 = x;
-		if (scrolldown_button)
-			scrolldown_button->x2 = x;
+		if (left_idx >= 0)
+			ct->buttons[left_idx].x2 = x;
+		if (middle_idx >= 0)
+			ct->buttons[middle_idx].x2 = x;
+		if (right_idx >= 0)
+			ct->buttons[right_idx].x2 = x;
+		if (scrollup_idx >= 0)
+			ct->buttons[scrollup_idx].x2 = x;
+		if (scrolldown_idx >= 0)
+			ct->buttons[scrolldown_idx].x2 = x;
 	
 		
 		ct->text[str_pos] = '\0';

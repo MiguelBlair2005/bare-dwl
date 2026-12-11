@@ -5,30 +5,26 @@ shiftview(const Arg *arg)
 {
 	Arg a;
 	Client *c;
-	bool visible = false;
-	int i = arg->i;
-	int count = 0;
-	int nextseltags, curseltags = selmon->tagset[selmon->seltags];
+	int count, shift, nextseltags, curseltags;
 
-	do {
-		if (i > 0) // left circular shift
-            nextseltags = (curseltags << i) | (curseltags >> (TAGCOUNT - i));
-        else // right circular shift
-			nextseltags = curseltags >> (-i) | (curseltags << (TAGCOUNT + i));
+	if (!selmon)
+		return;
 
-        // Check if the tag is visible
-        wl_list_for_each(c, &clients, link) {
-            if (c->mon == selmon && nextseltags & c->tags) {
-                visible = true;
-                break;
-            }
-        }
+	curseltags = selmon->tagset[selmon->seltags];
 
-		i += arg->i;
-    } while (!visible && ++count <= TAGCOUNT);
+	for (count = 1; count < TAGCOUNT; count++) {
+		shift = ((arg->i * count) % TAGCOUNT + TAGCOUNT) % TAGCOUNT;
+		if (shift == 0)
+			continue;
+		nextseltags = (curseltags << shift) | (curseltags >> (TAGCOUNT - shift));
 
-    if (count <= TAGCOUNT) {
-        a.i = nextseltags;
-        view(&a);
-    }
+		// Check if the tag is visible
+		wl_list_for_each(c, &clients, link) {
+			if (c->mon == selmon && nextseltags & c->tags) {
+				a.i = nextseltags;
+				view(&a);
+				return;
+			}
+		}
+	}
 }
