@@ -54,20 +54,6 @@ sh -c 'systemctl --user is-active dwl-graphical-holder >/dev/null 2>&1 || system
   done
 ) >/dev/null 2>&1 &
 systemctl --user start app-Handy@autostart.service app-helium@autostart.service &
-# The PAM keyring daemon does not claim org.freedesktop.secrets promptly, so
-# the first app request can spawn a second D-Bus activated daemon that owns
-# no name. Remove that nameless duplicate once an owner exists.
-(
-for _ in $(seq 1 120); do
-    owner=$(busctl --user status org.freedesktop.secrets 2>/dev/null | sed -n 's/^PID=//p')
-    [ -n "$owner" ] || { sleep 0.5; continue; }
-    for pid in $(pgrep -f 'gnome-keyring-daemon --start'); do
-        [ "$pid" != "$owner" ] && kill "$pid" 2>/dev/null
-    done
-    pgrep -f 'gnome-keyring-daemon --start' >/dev/null 2>&1 || break
-    sleep 0.5
-done
-) >/dev/null 2>&1 &
 [ -x /usr/libexec/lxqt-policykit-agent ] && /usr/libexec/lxqt-policykit-agent &
 # Status feed for the dwlb bar: clock, cpu, memory, battery, bluetooth, notifications.
 # With IPC, dwlb shows tags and title on its own.
