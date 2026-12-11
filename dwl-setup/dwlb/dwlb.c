@@ -76,6 +76,8 @@
 	"	-no-hidden			bars will not initially be hidden\n" \
 	"	-bottom				bars will initially be drawn at the bottom\n" \
 	"	-no-bottom			bars will initially be drawn at the top\n" \
+	"	-vertical			bars will initially be drawn vertically on the right\n" \
+	"	-no-vertical			bars will initially be drawn horizontally\n" \
 	"	-hide-vacant-tags		do not display empty and inactive tags\n" \
 	"	-no-hide-vacant-tags		display empty and inactive tags\n" \
 	"	-status-commands		enable in-line commands in status text\n" \
@@ -381,13 +383,19 @@ draw_frame(Bar *bar)
 	}
 
 	struct wl_shm_pool *pool = wl_shm_create_pool(shm, fd, bar->bufsize);
-	struct wl_buffer *buffer = wl_shm_pool_create_buffer(pool, 0, bar->width, bar->height, bar->stride, WL_SHM_FORMAT_ARGB8888);
+	uint32_t buf_w = vertical ? bar->height : bar->width;
+	uint32_t buf_h = vertical ? bar->width : bar->height;
+	struct wl_buffer *buffer = wl_shm_pool_create_buffer(pool, 0, buf_w, buf_h, bar->stride, WL_SHM_FORMAT_ARGB8888);
 	wl_buffer_add_listener(buffer, &wl_buffer_listener, NULL);
 	wl_shm_pool_destroy(pool);
 	close(fd);
 
 	/* Pixman image corresponding to main buffer */
-	pixman_image_t *final = pixman_image_create_bits(PIXMAN_a8r8g8b8, bar->width, bar->height, data, bar->width * 4);
+	pixman_image_t *final;
+	if (vertical)
+		final = pixman_image_create_bits(PIXMAN_a8r8g8b8, bar->width, bar->height, NULL, bar->width * 4);
+	else
+		final = pixman_image_create_bits(PIXMAN_a8r8g8b8, bar->width, bar->height, data, bar->width * 4);
 	
 	/* Text background and foreground layers */
 	pixman_image_t *foreground = pixman_image_create_bits(PIXMAN_a8r8g8b8, bar->width, bar->height, NULL, bar->width * 4);
@@ -491,6 +499,14 @@ draw_frame(Bar *bar)
 	pixman_image_set_alpha_map(foreground, foreground_mask, 0, 0);
 	pixman_image_composite32(PIXMAN_OP_OVER, foreground, foreground_mask, final, 0, 0, 0, 0, 0, 0, bar->width, bar->height);
 
+	if (vertical) {
+		uint32_t *src = pixman_image_get_data(final);
+		int src_stride = pixman_image_get_stride(final) / 4;
+		for (uint32_t dy = 0; dy < bar->width; dy++)
+			for (uint32_t dx = 0; dx < bar->height; dx++)
+				data[dy * (bar->stride / 4) + dx] = src[dx * src_stride + dy];
+	}
+
 	pixman_image_unref(foreground);
 	pixman_image_unref(foreground_mask);
 	pixman_image_unref(background);
@@ -500,7 +516,7 @@ draw_frame(Bar *bar)
 
 	wl_surface_set_buffer_scale(bar->wl_surface, buffer_scale);
 	wl_surface_attach(bar->wl_surface, buffer, 0, 0);
-	wl_surface_damage_buffer(bar->wl_surface, 0, 0, bar->width, bar->height);
+	wl_surface_damage_buffer(bar->wl_surface, 0, 0, buf_w, buf_h);
 	wl_surface_commit(bar->wl_surface);
 
 	return 0;
@@ -518,13 +534,21 @@ layer_surface_configure(void *data, struct zwlr_layer_surface_v1 *surface,
 	
 	Bar *bar = (Bar *)data;
 	
-	if (bar->configured && w == bar->width && h == bar->height)
-		return;
-	
-	bar->width = w;
-	bar->height = h;
-	bar->stride = bar->width * 4;
-	bar->bufsize = bar->stride * bar->height;
+	if (vertical) {
+		if (bar->configured && w == bar->height && h == bar->width)
+			return;
+		bar->width = h;
+		bar->height = w;
+		bar->stride = bar->height * 4;
+		bar->bufsize = bar->stride * bar->width;
+	} else {
+		if (bar->configured && w == bar->width && h == bar->height)
+			return;
+		bar->width = w;
+		bar->height = h;
+		bar->stride = bar->width * 4;
+		bar->bufsize = bar->stride * bar->height;
+	}
 	bar->configured = true;
 
 	draw_frame(bar);
@@ -656,8 +680,13 @@ pointer_motion(void *data, struct wl_pointer *pointer, uint32_t time,
 {
 	Seat *seat = (Seat *)data;
 	
-	seat->pointer_x = wl_fixed_to_int(surface_x);
-	seat->pointer_y = wl_fixed_to_int(surface_y);
+	if (vertical) {
+		seat->pointer_x = wl_fixed_to_int(surface_y);
+		seat->pointer_y = wl_fixed_to_int(surface_x);
+	} else {
+		seat->pointer_x = wl_fixed_to_int(surface_x);
+		seat->pointer_y = wl_fixed_to_int(surface_y);
+	}
 }
 
 static void
@@ -838,11 +867,20 @@ show_bar(Bar *bar)
 		DIE("Could not create layer_surface");
 	zwlr_layer_surface_v1_add_listener(bar->layer_surface, &layer_surface_listener, bar);
 
-	zwlr_layer_surface_v1_set_size(bar->layer_surface, 0, bar->height / buffer_scale);
-	zwlr_layer_surface_v1_set_anchor(bar->layer_surface,
-					 (bar->bottom ? ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM : ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP)
-					 | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT
-					 | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
+	if (vertical)
+		zwlr_layer_surface_v1_set_size(bar->layer_surface, bar->height / buffer_scale, 0);
+	else
+		zwlr_layer_surface_v1_set_size(bar->layer_surface, 0, bar->height / buffer_scale);
+	if (vertical)
+		zwlr_layer_surface_v1_set_anchor(bar->layer_surface,
+						 ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP
+						 | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM
+						 | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
+	else
+		zwlr_layer_surface_v1_set_anchor(bar->layer_surface,
+						 (bar->bottom ? ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM : ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP)
+						 | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT
+						 | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
 	zwlr_layer_surface_v1_set_exclusive_zone(bar->layer_surface, bar->height / buffer_scale);
 	wl_surface_commit(bar->wl_surface);
 
@@ -1243,6 +1281,8 @@ read_stdin(void)
 static void
 set_top(Bar *bar)
 {
+	if (vertical)
+		return;
 	if (!bar->hidden) {
 		zwlr_layer_surface_v1_set_anchor(bar->layer_surface,
 						 ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP
@@ -1256,6 +1296,8 @@ set_top(Bar *bar)
 static void
 set_bottom(Bar *bar)
 {
+	if (vertical)
+		return;
 	if (!bar->hidden) {
 		zwlr_layer_surface_v1_set_anchor(bar->layer_surface,
 						 ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM
@@ -1781,6 +1823,10 @@ main(int argc, char **argv)
 			bottom = true;
 		} else if (!strcmp(argv[i], "-no-bottom")) {
 			bottom = false;
+		} else if (!strcmp(argv[i], "-vertical")) {
+			vertical = true;
+		} else if (!strcmp(argv[i], "-no-vertical")) {
+			vertical = false;
 		} else if (!strcmp(argv[i], "-hidden")) {
 			hidden = true;
 		} else if (!strcmp(argv[i], "-no-hidden")) {
