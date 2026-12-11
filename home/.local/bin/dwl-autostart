@@ -2,7 +2,6 @@
 # Background jobs for the dwl session. Started by /usr/local/bin/dwl-session.
 # Mirrors the exec lines from the sway config.
 
-swaybg -o '*' -c '#000000' &
 wlsunset -t 1000 -T 1001 &
 mako &
 sh -c 'while [ -S "${XDG_RUNTIME_DIR:-/run/user/1000}/${WAYLAND_DISPLAY:-wayland-0}" ]; do wl-paste --type text --watch ~/.local/bin/clip-store; sleep 2; done' &

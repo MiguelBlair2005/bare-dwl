@@ -1789,7 +1789,6 @@ strace
 sudo
 sudo-python-plugin
 svt-av1-libs
-swaybg
 swayidle
 swaylock
 switcheroo-control
