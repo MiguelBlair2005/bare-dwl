@@ -77,7 +77,7 @@ while :; do
 
     status="🖥${cpu_pct}% · 🧠${mem_pct}%"
     [ -n "$bat" ] && status="$status · $bat"
-    status="$status · ^lm(/home/miguel/.local/bin/network-menu)$net^lm() · ^lm(/home/miguel/.config/waybar/bluetooth-menu.sh)$bt^lm() · $notif · $clock"
+    status="$status · ^lm(/home/miguel/.local/bin/network-menu)$net^lm() · ^lm(/home/miguel/.config/waybar/bluetooth-menu.sh)$bt^lm() · ^lm(/home/miguel/.config/waybar/notification-menu.sh)$notif^lm() · $clock"
     dwlb -status all "$status" 2>/dev/null
     sleep 5
 done
