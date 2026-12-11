@@ -1,3 +1,2 @@
 #!/bin/sh
-/home/miguel/.local/bin/dwl-autostart &
-exec /usr/local/bin/dwl -s '/usr/local/bin/dwlb -ipc -font "Noto Sans Mono:size=14"'
+exec /usr/local/bin/dwl -s '/home/miguel/.local/bin/dwl-autostart >>/home/miguel/.local/share/dwl-autostart.log 2>&1; /usr/local/bin/dwlb -ipc -font "Noto Sans Mono:size=14"'

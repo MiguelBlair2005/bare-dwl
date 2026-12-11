@@ -13,6 +13,7 @@ cpu_prev_idle=$2
 sleep 5
 
 while :; do
+    [ -S "${XDG_RUNTIME_DIR:-/run/user/1000}/${WAYLAND_DISPLAY:-wayland-0}" ] || break
     set -- $(read_cpu)
     total=$1
     idle=$2

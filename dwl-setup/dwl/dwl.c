@@ -48,6 +48,7 @@
 #include <wlr/types/wlr_output_swapchain_manager.h>
 #include <wlr/types/wlr_pointer.h>
 #include <wlr/types/wlr_pointer_constraints_v1.h>
+#include <wlr/types/wlr_pointer_gestures_v1.h>
 #include <wlr/types/wlr_presentation_time.h>
 #include <wlr/types/wlr_primary_selection.h>
 #include <wlr/types/wlr_primary_selection_v1.h>
@@ -436,6 +437,7 @@ static struct wlr_pointer_constraint_v1 *active_constraint;
 
 static struct wlr_cursor *cursor;
 static struct wlr_xcursor_manager *cursor_mgr;
+static struct wlr_pointer_gestures_v1 *pointer_gestures;
 
 static struct wlr_scene_rect *root_bg;
 static struct wlr_session_lock_manager_v1 *session_lock_mgr;
@@ -2903,6 +2905,61 @@ setsel(struct wl_listener *listener, void *data)
 }
 
 void
+gesture_pinch_begin(struct wl_listener *listener, void *data)
+{
+	struct wlr_pointer_pinch_begin_event *event = data;
+	wlr_pointer_gestures_v1_send_pinch_begin(pointer_gestures, seat,
+			event->time_msec, event->fingers);
+}
+
+void
+gesture_pinch_update(struct wl_listener *listener, void *data)
+{
+	struct wlr_pointer_pinch_update_event *event = data;
+	wlr_pointer_gestures_v1_send_pinch_update(pointer_gestures, seat,
+			event->time_msec, event->dx, event->dy, event->scale, event->rotation);
+}
+
+void
+gesture_pinch_end(struct wl_listener *listener, void *data)
+{
+	struct wlr_pointer_pinch_end_event *event = data;
+	wlr_pointer_gestures_v1_send_pinch_end(pointer_gestures, seat,
+			event->time_msec, event->cancelled);
+}
+
+void
+gesture_swipe_begin(struct wl_listener *listener, void *data)
+{
+	struct wlr_pointer_swipe_begin_event *event = data;
+	wlr_pointer_gestures_v1_send_swipe_begin(pointer_gestures, seat,
+			event->time_msec, event->fingers);
+}
+
+void
+gesture_swipe_update(struct wl_listener *listener, void *data)
+{
+	struct wlr_pointer_swipe_update_event *event = data;
+	wlr_pointer_gestures_v1_send_swipe_update(pointer_gestures, seat,
+			event->time_msec, event->dx, event->dy);
+}
+
+void
+gesture_swipe_end(struct wl_listener *listener, void *data)
+{
+	struct wlr_pointer_swipe_end_event *event = data;
+	wlr_pointer_gestures_v1_send_swipe_end(pointer_gestures, seat,
+			event->time_msec, event->cancelled);
+}
+
+static struct wl_listener gesture_pinch_begin_listener = {.notify = gesture_pinch_begin};
+static struct wl_listener gesture_pinch_update_listener = {.notify = gesture_pinch_update};
+static struct wl_listener gesture_pinch_end_listener = {.notify = gesture_pinch_end};
+static struct wl_listener gesture_swipe_begin_listener = {.notify = gesture_swipe_begin};
+static struct wl_listener gesture_swipe_update_listener = {.notify = gesture_swipe_update};
+static struct wl_listener gesture_swipe_end_listener = {.notify = gesture_swipe_end};
+
+void
 setup(void)
 {
 	int drm_fd, i, sig[] = {SIGCHLD, SIGINT, SIGTERM, SIGPIPE};
@@ -3072,6 +3129,14 @@ setup(void)
 		setenv("XCURSOR_SIZE", sz, 1);
 	}
 	setenv("XCURSOR_THEME", cursor_theme, 1);
+
+	pointer_gestures = wlr_pointer_gestures_v1_create(dpy);
+	wl_signal_add(&cursor->events.pinch_begin, &gesture_pinch_begin_listener);
+	wl_signal_add(&cursor->events.pinch_update, &gesture_pinch_update_listener);
+	wl_signal_add(&cursor->events.pinch_end, &gesture_pinch_end_listener);
+	wl_signal_add(&cursor->events.swipe_begin, &gesture_swipe_begin_listener);
+	wl_signal_add(&cursor->events.swipe_update, &gesture_swipe_update_listener);
+	wl_signal_add(&cursor->events.swipe_end, &gesture_swipe_end_listener);
 
 	/*
 	 * wlr_cursor *only* displays an image on screen. It does not move around
