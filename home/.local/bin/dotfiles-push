@@ -1,5 +1,7 @@
 #!/bin/bash
-# Snapshot live config files into ~/dotfiles and push to the dwl GitHub repo.
+# Snapshot live config files into ~/dotfiles and push. Syncs tracked files,
+# new files under mirrored config dirs (secrets and caches excluded), and
+# the dwl build snapshot.
 # Runs from dotfiles-push.timer; safe to run by hand too.
 set -Eeuo pipefail
 
@@ -28,8 +30,12 @@ fail() { log "FAIL $*"; notify critical "Dotfiles backup failed" "$*"; exit 1; }
 # Copy live files over the tracked copies in home/.
 while IFS= read -r -d '' rel; do
   src="$HOME/${rel#home/}"
-  [ -f "$src" ] || continue
   dst="$REPO/$rel"
+  if [ ! -f "$src" ]; then
+    rm -f "$dst"
+    continue
+  fi
+  [ "$src" -ef "$dst" ] && continue
   mkdir -p "$(dirname "$dst")"
   cp -p "$src" "$dst"
 done < <(git -C "$REPO" ls-files -z -- home)
@@ -39,8 +45,27 @@ for rel in home/.local/bin/clip-store home/.local/bin/clip-list home/.local/bin/
   src="$HOME/${rel#home/}"
   [ -f "$src" ] || continue
   dst="$REPO/$rel"
+  [ "$src" -ef "$dst" ] && continue
   mkdir -p "$(dirname "$dst")"
   cp -p "$src" "$dst"
+done
+
+# New files under already-mirrored config dirs. Secrets, caches, and
+# backups are excluded here and by the repo .gitignore as a second net.
+for root in "$REPO/home/.config"/* "$REPO/home/.icons" "$REPO/home/bin"; do
+  [ -d "$root" ] || continue
+  live_root="$HOME/${root#$REPO/}"
+  [ -d "$live_root" ] || continue
+  while IFS= read -r -d '' src; do
+    base=$(basename "$src")
+    case "$base" in
+      service.json|auth.json|*.bak|*.bak-*|*token*|*secret*|*.pem|*.key|*.p12|id_rsa*|id_ed25519*|.DS_Store) continue ;;
+    esac
+    dst="$REPO/home/${src#$HOME/}"
+    [ -f "$dst" ] && cmp -s "$src" "$dst" && continue
+    mkdir -p "$(dirname "$dst")"
+    cp -p "$src" "$dst"
+  done < <(find "$live_root" \( -type d \( -name node_modules -o -name __pycache__ -o -name .cache -o -name Cache -o -name "Code Cache" \) -prune \) -o -type f -size -1M -print0)
 done
 
 # Dwl build snapshot: keep dwl-setup copies current.
