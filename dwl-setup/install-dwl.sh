@@ -6,7 +6,7 @@ set -eu
 
 SETUP=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
-sudo dnf install -y gcc make git pkgconf wlroots-devel fcft-devel wayland-devel wayland-protocols-devel libxkbcommon-devel pixman-devel libinput-devel systemd-devel wlopm powertop
+sudo dnf install -y gcc make git pkgconf wlroots-devel fcft-devel wayland-devel wayland-protocols-devel libxkbcommon-devel pixman-devel libinput-devel systemd-devel wlopm tuned
 
 mkdir -p "$HOME/code"
 if [ ! -d "$HOME/code/dwl" ]; then
@@ -40,7 +40,10 @@ sudo systemctl enable ly@tty1.service
 sudo sed -i 's/^shell = true/shell = false/' /etc/ly/config.ini
 sudo sed -i 's|^xsessions = .*|xsessions = null|' /etc/ly/config.ini
 sudo sed -i 's|^xinitrc = .*|xinitrc = null|' /etc/ly/config.ini
-sudo systemctl enable powertop.service
+# Bluetooth stays off until turned on from the bar menu.
+sudo sed -i 's/^#AutoEnable=true/AutoEnable=false/; s/^AutoEnable=true/AutoEnable=false/' /etc/bluetooth/main.conf
+sudo systemctl restart bluetooth || true
+sudo systemctl enable tuned.service
 sudo rm -f /etc/dnf/protected.d/fedora-sway.conf
 sudo dnf remove -y sddm sway sway-config-fedora || true
 
