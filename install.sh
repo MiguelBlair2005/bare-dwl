@@ -4,14 +4,14 @@
 #   ./install.sh        symlink each file (keeps working tree as source of truth)
 #   ./install.sh copy   copy each file instead
 #
-# Existing files are moved to ~/.dotfiles-backup/<timestamp>/ first.
+# Existing files are moved to ~/.bare-dwl-backup/<timestamp>/ first.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC="$REPO/home"
 MODE="${1:-link}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-BACKUP="$HOME/.dotfiles-backup/$STAMP"
+BACKUP="$HOME/.bare-dwl-backup/$STAMP"
 
 case "$MODE" in
   link|copy) ;;

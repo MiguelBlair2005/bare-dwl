@@ -1,20 +1,20 @@
 #!/bin/bash
-# Snapshot live config files into ~/dotfiles and push. Syncs tracked files,
+# Snapshot live config files into ~/bare-dwl and push. Syncs tracked files,
 # new files under mirrored config dirs (secrets and caches excluded), and
 # the dwl build snapshot.
-# Runs from dotfiles-push.timer; safe to run by hand too.
+# Runs from bare-dwl-push.timer; safe to run by hand too.
 set -Eeuo pipefail
 
-REPO="${DOTFILES_REPO:-$HOME/dotfiles}"
-BRANCH="${DOTFILES_BRANCH:-main}"
-LOG="$HOME/.local/share/dotfiles-push.log"
-LOCK="$HOME/.local/state/dotfiles-push.lock"
+REPO="${BARE_DWL_REPO:-$HOME/bare-dwl}"
+BRANCH="${BARE_DWL_BRANCH:-main}"
+LOG="$HOME/.local/share/bare-dwl-push.log"
+LOCK="$HOME/.local/state/bare-dwl-push.lock"
 LOCK_DIR="$HOME/.local/state"
 
 mkdir -p "$LOCK_DIR" "$(dirname "$LOG")"
 exec 9>"$LOCK"
 if ! flock -n 9; then
-  echo "another dotfiles-push is running" >&2
+  echo "another bare-dwl-push is running" >&2
   exit 0
 fi
 

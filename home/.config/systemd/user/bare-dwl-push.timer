@@ -1,5 +1,5 @@
 [Unit]
-Description=Weekly dotfiles backup on Sunday at 20:00
+Description=Weekly bare dwl backup on Sunday at 20:00
 
 [Timer]
 OnCalendar=Sun *-*-* 20:00:00
