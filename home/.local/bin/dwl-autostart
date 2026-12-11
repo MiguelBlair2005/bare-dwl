@@ -14,8 +14,6 @@ swayidle -w \
     before-sleep 'swaylock -f' \
     lock 'swaylock -f' \
     unlock 'pkill -xu "$USER" -SIGUSR1 swaylock' &
-rfkill unblock bluetooth 2>/dev/null || true
-bluetoothctl power on >/dev/null 2>&1 || true
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_SESSION_TYPE 2>/dev/null || true
 systemctl --user start app-Handy@autostart.service app-helium@autostart.service 'app-gnome\x2dkeyring\x2dpkcs11@autostart.service' 'app-gnome\x2dkeyring\x2dsecrets@autostart.service' 'app-gnome\x2dkeyring\x2dssh@autostart.service' &
 [ -x /usr/libexec/lxqt-policykit-agent ] && /usr/libexec/lxqt-policykit-agent &
