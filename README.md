@@ -38,6 +38,7 @@ cd bare-dwl
 ./install.sh          # symlinks into $HOME, backs up anything it replaces
 sudo dnf install $(cat packages/fedora-packages.txt)
 ./dwl-setup/install-dwl.sh   # builds dwl and dwlb, installs the session, enables ly, removes sddm and sway
+sudo systemctl enable tuned.service powertop.service   # powersave profile plus device tunables at boot
 
 # enable the Documents backup timer (optional)
 systemctl --user daemon-reload

@@ -6,7 +6,7 @@ set -eu
 
 SETUP=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
-sudo dnf install -y gcc make git pkgconf wlroots-devel fcft-devel wayland-devel wayland-protocols-devel libxkbcommon-devel pixman-devel libinput-devel systemd-devel wlopm
+sudo dnf install -y gcc make git pkgconf wlroots-devel fcft-devel wayland-devel wayland-protocols-devel libxkbcommon-devel pixman-devel libinput-devel systemd-devel wlopm powertop
 
 mkdir -p "$HOME/code"
 if [ ! -d "$HOME/code/dwl" ]; then
@@ -32,6 +32,7 @@ sudo install -D -m644 "$SETUP/dwl.desktop" /usr/share/wayland-sessions/dwl.deskt
 sudo install -D -m644 "$SETUP/dwl.desktop" /usr/local/share/wayland-sessions/dwl.desktop
 
 sudo systemctl enable ly@tty1.service
+sudo systemctl enable powertop.service
 sudo rm -f /etc/dnf/protected.d/fedora-sway.conf
 sudo dnf remove -y sddm sway sway-config-fedora || true
 
