@@ -1,0 +1,4 @@
+# local install artifacts
+.DS_Store
+home/.config/opencode/node_modules/
+home/.config/opencode/service.json

@@ -1,0 +1,4 @@
+[Icon Theme]
+Name=Breeze Huge
+Comment=200px Breeze cursors, falls back to breeze_cursors
+Inherits=breeze_cursors

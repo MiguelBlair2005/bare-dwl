@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#
+# screenshot to text: select a region with slurp, capture it with grim,
+# OCR it with tesseract, and copy the result to the clipboard. Esc cancels.
+
+text="$(grim -g "$(slurp)" - 2>/dev/null | tesseract stdin stdout 2>/dev/null)"
+[ -z "$text" ] && exit 0
+
+printf '%s' "$text" | wl-copy
+notify-send "OCR" "Text copied to clipboard"

@@ -1,0 +1,13 @@
+#!/bin/bash
+# Save screenshot to ~/Pictures/Screenshots AND copy its path to clipboard.
+# Usage: screenshot-save-copy [fullscreen|region]  (default: region)
+MODE="${1:-region}"
+DIR="$HOME/Pictures/Screenshots"
+mkdir -p "$DIR"
+F="$DIR/Screenshot-$(date +%Y%m%d-%H%M%S).png"
+if [ "$MODE" = "fullscreen" ]; then
+  spectacle -b -f -n -o "$F" || exit 1
+else
+  spectacle -b -r -n -o "$F" || exit 1
+fi
+wl-copy "$F" && notify-send "Screenshot saved" "$F"

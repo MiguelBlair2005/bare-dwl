@@ -1,0 +1,12 @@
+#!/bin/sh
+# List clipboard history newest first, one "id<TAB>preview" line per entry.
+# Matches the format the bemenu picker expects.
+
+dir="$HOME/.local/share/clip-history"
+for data in $(ls -1 "$dir"/*.data 2>/dev/null | sort -r); do
+    id=$(basename "$data" .data)
+    show=$(printf '%s' "$id" | sed 's/^0*//')
+    [ -n "$show" ] || show=0
+    preview=$(head -n 1 "$dir/$id.preview" 2>/dev/null)
+    printf '%s\t%s\n' "$show" "$preview"
+done

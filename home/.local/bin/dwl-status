@@ -1,0 +1,91 @@
+#!/bin/sh
+# Feed the dwlb status line: cpu, memory, battery, network, bluetooth,
+# notifications, clock. Emoji stand in for Waybar icons.
+
+read_cpu() {
+    set -- $(head -n 1 /proc/stat)
+    echo "$(( $2 + $3 + $4 + $5 + $6 + $7 + $8 + $9 )) $(( $5 + $6 ))"
+}
+
+set -- $(read_cpu)
+cpu_prev_total=$1
+cpu_prev_idle=$2
+sleep 5
+
+while :; do
+    set -- $(read_cpu)
+    total=$1
+    idle=$2
+    d_total=$((total - cpu_prev_total))
+    d_idle=$((idle - cpu_prev_idle))
+    if [ "$d_total" -gt 0 ]; then
+        cpu_pct=$(( (100 * (d_total - d_idle)) / d_total ))
+    else
+        cpu_pct=0
+    fi
+    cpu_prev_total=$total
+    cpu_prev_idle=$idle
+
+    mem_pct=$(awk '/MemTotal:/{t=$2} /MemAvailable:/{a=$2} END{if(t>0) printf "%d", (100*(t-a))/t}' /proc/meminfo)
+
+    bat=""
+    for b in /sys/class/power_supply/BAT*; do
+        [ -d "$b" ] || continue
+        cap=$(cat "$b/capacity" 2>/dev/null)
+        case "$(cat "$b/status" 2>/dev/null)" in
+            Charging|Full) bat="🔌 $cap%" ;;
+            *) bat="🔋 $cap%" ;;
+        esac
+        break
+    done
+
+    net="📵 offline"
+    conn=$(nmcli -t -f NAME,DEVICE,TYPE connection show --active 2>/dev/null | grep -v ":lo:" | head -n 1)
+    if [ -n "$conn" ]; then
+        cname=$(printf '%s' "$conn" | cut -d: -f1)
+        ctype=$(printf '%s' "$conn" | cut -d: -f3-)
+        case "$ctype" in
+            *wireless*)
+                ssid=$(nmcli -t -f IN-USE,SSID dev wifi 2>/dev/null | grep '^\*' | cut -d: -f2-)
+                net="📶 $(printf '%s' "${ssid:-$cname}" | cut -c1-18)"
+                ;;
+            *)
+                net="🌐 $(printf '%s' "$cname" | cut -c1-18)"
+                ;;
+        esac
+    fi
+
+    bt="⚪ BT off"
+    if bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
+        dev=$(bluetoothctl devices Connected 2>/dev/null | head -n 1 | cut -d' ' -f3- | cut -c1-18)
+        if [ -n "$dev" ]; then
+            bt="🔵 $dev"
+        else
+            bt="🔵 BT"
+        fi
+    elif bluetoothctl show >/dev/null 2>&1; then
+        bt="⚪ BT"
+    fi
+
+    paused=false
+    makoctl mode 2>/dev/null | grep -qx 'do-not-disturb' && paused=true
+    pending=$(makoctl list -j 2>/dev/null | jq 'length' 2>/dev/null)
+    history=$(makoctl history -j 2>/dev/null | jq 'length' 2>/dev/null)
+    pending=${pending:-0}
+    history=${history:-0}
+    if [ "$paused" = "true" ]; then
+        notif="🔕 $history"
+    elif [ "$pending" -gt 0 ]; then
+        notif="🔔 $pending"
+    else
+        notif="🔔 $history"
+    fi
+
+    clock=$(date '+%b %-e %a %I:%M %p')
+
+    status="🖥 ${cpu_pct}% 🧠 ${mem_pct}%"
+    [ -n "$bat" ] && status="$status $bat"
+    status="$status $net $bt $notif $clock"
+    dwlb -status all "$status" 2>/dev/null
+    sleep 5
+done

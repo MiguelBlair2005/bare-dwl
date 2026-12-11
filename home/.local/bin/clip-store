@@ -1,0 +1,74 @@
+#!/bin/sh
+# Store clipboard data from stdin into ~/.local/share/clip-history.
+# Called by wl-paste --watch loops for text and image selections.
+# Keeps the newest 50 entries. Entry ids are short sequential numbers
+# from .counter, zero padded so filenames sort chronologically. Each
+# entry is three files: .data, .mime, .preview.
+
+dir="$HOME/.local/share/clip-history"
+lock=/tmp/opencode/clip-history.lock
+mkdir -p "$dir" /tmp/opencode
+exec 9>"$lock"
+flock 9
+
+# The picker touches this flag before copying its pick to the clipboard.
+# Skip storing that copy, or the pick moves to the top as a new entry.
+skipflag=/tmp/opencode/clip-skip-next
+if [ -e "$skipflag" ]; then
+    age=$(( $(date +%s) - $(stat -c %Y "$skipflag" 2>/dev/null || echo 0) ))
+    rm -f "$skipflag"
+    if [ "$age" -lt 5 ]; then
+        cat >/dev/null
+        exit 0
+    fi
+fi
+
+tmp=$(mktemp)
+cat >"$tmp"
+[ -s "$tmp" ] || { rm -f "$tmp"; exit 0; }
+
+# Remove any identical older entry so a re-copy moves to the front
+# instead of duplicating.
+for f in "$dir"/*.data; do
+    [ -e "$f" ] || continue
+    if cmp -s "$tmp" "$f"; then
+        old=$(basename "$f" .data)
+        rm -f "$dir/$old.data" "$dir/$old.preview" "$dir/$old.mime"
+    fi
+done
+
+counter_file="$dir/.counter"
+next=$(cat "$counter_file" 2>/dev/null)
+case "$next" in
+    (*[!0-9]*|"")
+        next=$(ls -1 "$dir"/*.data 2>/dev/null | sed 's/.*\///; s/\.data$//' | sort -n | tail -n 1)
+        next=$(( ${next:-0} + 1 ))
+        ;;
+esac
+id=$(printf '%08d' "$next")
+printf '%s' $((next + 1)) >"$counter_file"
+mime=$(file -b --mime-type "$tmp")
+cp "$tmp" "$dir/$id.data"
+printf '%s' "$mime" >"$dir/$id.mime"
+case "$mime" in
+    image/*)
+        size=$(stat -c %s "$tmp")
+        human=$(awk -v s="$size" 'BEGIN{if(s>=1024) printf "%d KiB", (s+512)/1024; else printf "%d B", s}')
+        dims=$(file -b "$tmp" | sed -n -e 's/.* \([0-9][0-9]*\) x \([0-9][0-9]*\).*/\1x\2/p' -e 's/.* \([0-9][0-9]*\)x\([0-9][0-9]*\).*/\1x\2/p' | head -n 1)
+        printf '[[ binary data %s %s %s ]]\n' "$human" "${mime##*/}" "$dims" >"$dir/$id.preview"
+        ;;
+    *)
+        head -c 4096 "$tmp" | tr '\n\t\r' '   ' | tr -s ' ' | cut -c1-100 >"$dir/$id.preview"
+        printf '\n' >>"$dir/$id.preview"
+        ;;
+esac
+rm -f "$tmp"
+
+# Cap history at the newest 50 entries.
+count=$(ls -1 "$dir"/*.data 2>/dev/null | wc -l)
+if [ "$count" -gt 50 ]; then
+    ls -1 "$dir"/*.data | sort -r | tail -n $((count - 50)) | while read -r f; do
+        old=$(basename "$f" .data)
+        rm -f "$dir/$old.data" "$dir/$old.preview" "$dir/$old.mime"
+    done
+fi

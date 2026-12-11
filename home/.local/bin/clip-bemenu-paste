@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+#
+# clipboard history picker: pick with bemenu, Enter copies AND pastes.
+# Esc cancels without touching the clipboard.
+# History lives in ~/.local/share/clip-history, written by clip-store.
+#
+# paste is done by sending Ctrl+v to the focused window after bemenu closes
+# and focus returns to it, so open this over the app you want to paste into.
+
+dir="$HOME/.local/share/clip-history"
+sel="$(clip-list | bemenu-themed -i -p "Clipboard " -l 15 -c -W 0.6)"
+[ -z "$sel" ] && exit 0
+
+id=$(printf '%s' "$sel" | cut -f1)
+case "$id" in (*[!0-9]*|"") exit 0 ;; esac
+id=$(printf '%08d' "$id")
+data="$dir/$id.data"
+[ -f "$data" ] || exit 0
+mime=$(head -n 1 "$dir/$id.mime" 2>/dev/null)
+
+skipflag=/tmp/opencode/clip-skip-next
+mkdir -p /tmp/opencode
+trap 'rm -f "$skipflag"' EXIT
+touch "$skipflag"
+case "$mime" in
+    text/*|"") wl-copy <"$data" ;;
+    *) wl-copy --type "$mime" <"$data" ;;
+esac
+
+# Wait for the wl-paste watcher to see the flag and skip storing this pick.
+# Then let focus return to the window we will paste into.
+for _ in $(seq 1 20); do
+    [ ! -e "$skipflag" ] && break
+    sleep 0.05
+done
+rm -f "$skipflag"
+trap - EXIT
+sleep 0.1
+
+wtype -M ctrl -k v

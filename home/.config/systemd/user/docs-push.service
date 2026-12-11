@@ -1,0 +1,10 @@
+[Unit]
+Description=Snapshot and push Documents folder to GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/Documents/DOCS-PUSH.sh
+UMask=0077
+TimeoutStartSec=900

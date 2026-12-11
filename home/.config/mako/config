@@ -1,0 +1,22 @@
+font=Monospace 9
+width=300
+height=300
+anchor=top-right
+margin=10
+padding=10
+border-size=3
+border-color=#aaaaaa
+border-radius=0
+background-color=#222222
+text-color=#888888
+default-timeout=10000
+icon-path=/usr/share/icons/gnome/16x16/status/:/usr/share/icons/gnome/16x16/devices/
+max-visible=5
+history=1
+max-history=50
+layer=overlay
+on-button-left=invoke-default-action
+on-button-right=dismiss
+
+[mode=do-not-disturb]
+invisible=1

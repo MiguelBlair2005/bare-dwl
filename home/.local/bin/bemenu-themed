@@ -1,0 +1,3 @@
+#!/bin/sh
+# bemenu with the gruvbox-soft theme. Extra arguments are passed to bemenu.
+exec bemenu --fn "Noto Sans Mono 14" -B 2 -R 0 --bdr "#a89984" --tb "#32302f" --tf "#fbf1c7" --nb "#32302f" --nf "#ebdbb2" --sb "#665c54" --sf "#fbf1c7" --hf "#fabd2f" --fbf "#fabd2f" "$@"

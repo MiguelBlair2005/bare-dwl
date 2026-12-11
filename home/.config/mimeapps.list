@@ -1,0 +1,19 @@
+[Default Applications]
+text/html=helium.desktop
+x-scheme-handler/http=helium.desktop
+x-scheme-handler/https=helium.desktop
+x-scheme-handler/about=helium.desktop
+x-scheme-handler/unknown=helium.desktop
+x-scheme-handler/t3code=com.t3tools.T3Code.desktop
+text/x-c++src=cursor.desktop
+text/markdown=cursor.desktop
+x-scheme-handler/mailto=helium.desktop
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=libreoffice-startcenter.desktop
+
+[Added Associations]
+text/x-c++src=cursor.desktop;
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=gcr-viewer.desktop;helium.desktop;orca.desktop;
+text/markdown=libreoffice-writer.desktop;cursor.desktop;
+application/pdf=libreoffice-writer.desktop;org.pwmt.zathura-pdf-poppler.desktop;
+application/vnd.openxmlformats-officedocument.presentationml.presentation=libreoffice-startcenter.desktop;libreoffice-writer.desktop;
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=helium.desktop;libreoffice-startcenter.desktop;

@@ -1,0 +1,10 @@
+[Unit]
+Description=Snapshot live config into ~/dotfiles and push to GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/dotfiles-push
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:%h/.local/bin
+TimeoutStartSec=600
