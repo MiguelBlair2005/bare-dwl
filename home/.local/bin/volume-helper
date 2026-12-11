@@ -22,7 +22,7 @@ clamp() {
 }
 
 get_sink_volume() { # sink
-    ret=$(pactl get-sink-volume "$1")
+    ret=$(timeout 5 pactl get-sink-volume "$1" 2>/dev/null)
     # get first percent value
     ret=${ret%%%*}
     ret=${ret##* }
@@ -57,13 +57,20 @@ while true; do
     shift
 done
 
+# Serialize read-modify-write so rapid key repeats cannot race.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/volume-helper.lock"
+flock -w 5 9 || exit 0
+
 if [ "$CHANGE" -ne 0 ]; then
     VOLUME=$(get_sink_volume "$SINK")
-    case "$VOLUME" in (*[!0-9]*) exit 0 ;; esac
+    case "$VOLUME" in (""|*[!0-9]*) exit 0 ;; esac
     VOLUME=$(( VOLUME + CHANGE ))
-    pactl set-sink-volume "$SINK" "$(clamp "$VOLUME")%"
+    timeout 5 pactl set-sink-volume "$SINK" "$(clamp "$VOLUME")%" || exit 1
+    if [ "$CHANGE" -gt 0 ]; then
+        timeout 5 pactl set-sink-mute "$SINK" 0 || true
+    fi
 elif [ "$VOLUME" -ge 0 ]; then
-    pactl set-sink-volume "$SINK" "$(clamp "$VOLUME")%"
+    timeout 5 pactl set-sink-volume "$SINK" "$(clamp "$VOLUME")%" || exit 1
 fi
 
 # Display desktop notification
@@ -73,8 +80,9 @@ if ! command -v notify-send >/dev/null; then
 fi
 
 VOLUME=$(get_sink_volume "$SINK")
+case "$VOLUME" in (""|*[!0-9]*) VOLUME=0 ;; esac
 TEXT="Volume: ${VOLUME}%"
-case $(pactl get-sink-mute "$SINK") in
+case $(timeout 5 pactl get-sink-mute "$SINK" 2>/dev/null) in
     *yes)
         TEXT="Volume: muted"
         VOLUME=0

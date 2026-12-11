@@ -10,8 +10,22 @@ pid=""
 [ -f "$pidfile" ] && pid=$(cat "$pidfile" 2>/dev/null)
 if [ -n "$pid" ] && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = "idle-inhibitor" ]; then
     kill "$pid"
+    tries=0
+    while [ "$tries" -lt 20 ] && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = "idle-inhibitor" ]; do
+        sleep 0.1
+        tries=$((tries + 1))
+    done
     rm -f "$pidfile"
 else
     rm -f "$pidfile"
     setsid /home/miguel/.local/bin/idle-inhibitor 9>&- >/dev/null 2>&1 &
+    tries=0
+    while [ "$tries" -lt 20 ]; do
+        npid=$(cat "$pidfile" 2>/dev/null)
+        if [ -n "$npid" ] && [ "$(cat "/proc/$npid/comm" 2>/dev/null)" = "idle-inhibitor" ]; then
+            break
+        fi
+        sleep 0.1
+        tries=$((tries + 1))
+    done
 fi

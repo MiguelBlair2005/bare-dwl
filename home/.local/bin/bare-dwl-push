@@ -12,14 +12,13 @@ LOCK="$HOME/.local/state/bare-dwl-push.lock"
 LOCK_DIR="$HOME/.local/state"
 
 mkdir -p "$LOCK_DIR" "$(dirname "$LOG")"
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"; }
 exec 9>"$LOCK"
 if ! flock -n 9; then
   log "another run active, skipping"
   echo "another bare-dwl-push is running" >&2
   exit 0
 fi
-
-log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"; }
 notify() {
   command -v dunstify >/dev/null 2>&1 || return 0
   dunstify -u "$1" "$2" "$3" 2>/dev/null || true
@@ -30,6 +29,8 @@ trap 'fail "error at line $LINENO"' ERR
 [ -d "$REPO/.git" ] || fail "no git repo at $REPO"
 
 # Copy live files over the tracked copies in home/.
+tracked_list=$(mktemp)
+git -C "$REPO" ls-files -z -- home >"$tracked_list" || fail "git ls-files failed"
 while IFS= read -r -d '' rel; do
   src="$HOME/${rel#home/}"
   dst="$REPO/$rel"
@@ -43,8 +44,9 @@ while IFS= read -r -d '' rel; do
   fi
   [ "$src" -ef "$dst" ] && continue
   mkdir -p "$(dirname "$dst")"
-  cp -p "$src" "$dst"
-done < <(git -C "$REPO" ls-files -z -- home)
+  cp -p "$src" "$dst" || log "WARN copy failed, skipping: $rel"
+done <"$tracked_list"
+rm -f "$tracked_list"
 
 # Dwl-era scripts that may not be tracked yet.
 for rel in home/.local/bin/clip-store home/.local/bin/clip-list home/.local/bin/clip-bemenu-paste home/.local/bin/bemenu-themed home/.local/bin/dwl-status home/.local/bin/dwl-autostart home/.local/bin/volume-helper home/.local/bin/screenshot-ocr; do
@@ -65,13 +67,13 @@ for root in "$REPO/home/.config"/* "$REPO/home/.icons" "$REPO/home/bin"; do
   while IFS= read -r -d '' src; do
     base=$(basename "$src")
     case "$base" in
-      service.json|auth.json|*.bak|*.bak-*|*token*|*secret*|*password*|*credential*|*.pem|*.key|*.p12|id_rsa*|id_ed25519*|.DS_Store) continue ;;
+      service.json|auth.json|*.bak|*.bak-*|*token*|*secret*|*password*|*credential*|*.pem|*.key|*.p12|id_rsa*|id_ed25519*|id_*|.env*|*.netrc|hosts.yml|*.kdbx|.DS_Store) continue ;;
     esac
     dst="$REPO/home/${src#$HOME/}"
     [ -f "$dst" ] && cmp -s "$src" "$dst" && continue
     mkdir -p "$(dirname "$dst")"
-    cp -p "$src" "$dst"
-  done < <(find "$live_root" \( -type d \( -name node_modules -o -name __pycache__ -o -name .cache -o -name Cache -o -name "Code Cache" \) -prune \) -o -type f -size -1048576c -print0)
+    cp -p "$src" "$dst" || log "WARN mirrored copy failed, skipping: $src"
+  done < <(find "$live_root" \( -type d \( -name node_modules -o -name __pycache__ -o -name .cache -o -name Cache -o -name "Code Cache" \) -prune \) -o -type f -size -1048576c -print0 2>/dev/null || log "WARN find failed for $live_root")
 done
 
 # Dwl build snapshot: keep dwl-setup copies current.
@@ -86,21 +88,39 @@ fi
 install -m755 /usr/local/bin/dwl-session "$REPO/dwl-setup/dwl-session" 2>/dev/null || log "WARN snapshot copy failed: dwl-session wrapper"
 install -m644 /usr/share/wayland-sessions/dwl.desktop "$REPO/dwl-setup/dwl.desktop" 2>/dev/null || log "WARN snapshot copy failed: dwl.desktop"
 
+push_with_retries() {
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    if git push origin "$BRANCH" >>"$LOG" 2>&1; then
+      log "pushed $(git rev-parse --short HEAD)"
+      return 0
+    fi
+    sleep $((attempt * 15))
+  done
+  return 1
+}
+
 cd "$REPO"
 git add -A
+
+# Content scan of staged additions. Filename filters alone can miss a
+# token pasted into a normally named config file.
+if git diff --cached -U0 | grep -E '^\+' | grep -Eq 'BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}'; then
+  fail "secret pattern found in staged files, aborting before commit"
+fi
+
 if git diff --cached --quiet; then
-  log "no changes"
+  git fetch -q origin "$BRANCH" 2>/dev/null || true
+  ahead=$(git rev-list --count "origin/$BRANCH..HEAD" 2>/dev/null || echo 0)
+  if [ "$ahead" -gt 0 ]; then
+    log "no changes, pushing $ahead stranded commit(s)"
+    push_with_retries || fail "push failed after retries"
+  else
+    log "no changes"
+  fi
   exit 0
 fi
 
 git commit -qm "Auto-sync dwl setup $(date '+%F %H:%M')"
 
-for attempt in 1 2 3 4 5; do
-  if git push origin "$BRANCH" >>"$LOG" 2>&1; then
-    log "pushed $(git rev-parse --short HEAD)"
-    exit 0
-  fi
-  sleep $((attempt * 15))
-done
-
-fail "push failed after retries"
+push_with_retries || fail "push failed after retries"

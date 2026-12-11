@@ -12,6 +12,11 @@ auth.json
 *.p12
 id_rsa*
 id_ed25519*
+id_*
+.env*
+*.netrc
+hosts.yml
+*.kdbx
 *.bak
 *.bak-*
 home/.config/opencode/package.json

@@ -102,8 +102,15 @@ done
 
 git -C "$DOCS" add -A
 if git -C "$DOCS" diff --cached --quiet; then
-  log "documents: no changes"
-  echo "nothing changed"
+  branch_now="$(git -C "$DOCS" branch --show-current)"
+  ahead=$(git -C "$DOCS" rev-list --count "origin/$branch_now..HEAD" 2>/dev/null || echo 0)
+  if [ "$ahead" -gt 0 ]; then
+    log "documents: no changes, pushing $ahead stranded commit(s)"
+    push_with_retry || { log "documents: stranded push failed"; exit 1; }
+  else
+    log "documents: no changes"
+    echo "nothing changed"
+  fi
   exit 0
 fi
 
@@ -113,7 +120,7 @@ restore_nested
 trap - EXIT
 
 if wait_for_network; then
-  push_with_retry || true
+  push_with_retry || { log "== docs run end FAILED =="; exit 1; }
 else
   log "documents: push deferred (offline)"
   notify normal "Documents backup deferred" "Offline. Snapshot committed locally; push will retry next run."

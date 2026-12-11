@@ -50,14 +50,15 @@ while :; do
     esac
 
     bt="BT off"
-    if timeout 5 bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
+    bt_show=$(timeout 5 bluetoothctl show 2>/dev/null)
+    if printf '%s\n' "$bt_show" | grep -q "Powered: yes"; then
         dev=$(timeout 5 bluetoothctl devices Connected 2>/dev/null | head -n 1 | cut -d' ' -f3- | cut -c1-18 | tr -d '^')
         if [ -n "$dev" ]; then
             bt="$dev"
         else
             bt="BT"
         fi
-    elif timeout 5 bluetoothctl show >/dev/null 2>&1; then
+    elif [ -n "$bt_show" ]; then
         bt="BT"
     fi
 
@@ -86,6 +87,6 @@ while :; do
     status="^lm(/home/miguel/.local/bin/idle-toggle)$eye^lm() · 🖥${cpu_pct}% · 🧠${mem_pct}%"
     [ -n "$bat" ] && status="$status · $bat"
     status="$status · ^lm(/home/miguel/.local/bin/network-menu)$net^lm() · ^lm(/home/miguel/.config/waybar/bluetooth-menu.sh)$bt^lm() · ^lm(/home/miguel/.config/waybar/notification-menu.sh)$notif^lm() · $clock"
-    dwlb -status all "$status" || echo "dwl-status: dwlb -status failed" >&2
+    timeout 5 dwlb -status all "$status" || echo "dwl-status: dwlb -status failed" >&2
     sleep 5
 done

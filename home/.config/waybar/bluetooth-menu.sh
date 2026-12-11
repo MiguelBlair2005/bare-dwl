@@ -7,12 +7,13 @@ notify() {
     notify-send -a Bluetooth "Bluetooth" "$1" 2>/dev/null || true
 }
 
-if ! bluetoothctl show >/dev/null 2>&1; then
+show_out=$(timeout 5 bluetoothctl show 2>/dev/null)
+if [ -z "$show_out" ]; then
     notify "Bluetooth service is not running"
     exit 1
 fi
 
-powered=$(bluetoothctl show | awk -F': ' '/Powered:/ {print $2}')
+powered=$(printf '%s\n' "$show_out" | awk -F': ' '/Powered:/ {print $2}')
 
 items=()
 actions=()
@@ -25,12 +26,12 @@ if [ "$powered" = "yes" ]; then
     while IFS= read -r line; do
         mac=$(awk '{print $2}' <<<"$line")
         name=${line#Device "$mac" }
-        if bluetoothctl info "$mac" | grep -q 'Connected: yes'; then
-            add_item "$name (connected)" "disconnect $mac"
+        if timeout 5 bluetoothctl info "$mac" 2>/dev/null | grep -q 'Connected: yes'; then
+            add_item "$name [$mac] (connected)" "disconnect $mac"
         else
-            add_item "$name" "connect $mac"
+            add_item "$name [$mac]" "connect $mac"
         fi
-    done < <(bluetoothctl devices Paired)
+    done < <(timeout 5 bluetoothctl devices Paired 2>/dev/null)
 else
     add_item "Turn Bluetooth on" "power on"
 fi
@@ -54,14 +55,15 @@ case "$cmd" in
         if [ "$arg" = "on" ]; then
             rfkill unblock bluetooth 2>/dev/null || true
         fi
-        if bluetoothctl power "$arg" >/dev/null 2>&1; then
+        if timeout 15 bluetoothctl power "$arg" >/dev/null 2>&1; then
             notify "Bluetooth $arg"
         else
             notify "Could not turn Bluetooth $arg"
         fi
         ;;
     connect|disconnect)
-        if timeout 30 bluetoothctl "$cmd" "$arg" 2>/dev/null | grep -q 'successful'; then
+        out=$(timeout 30 bluetoothctl "$cmd" "$arg" 2>/dev/null); rc=$?
+        if [ $rc -eq 0 ] && printf '%s\n' "$out" | grep -q 'successful'; then
             notify "Device ${cmd}ed"
         else
             notify "Failed to $cmd device"
@@ -70,14 +72,14 @@ case "$cmd" in
     scan)
         notify "Scanning for 10 seconds..."
         bluetoothctl --timeout 10 scan on >/dev/null 2>&1
-        paired_macs=$(bluetoothctl devices Paired | awk '{print $2}' | tr '\n' ' ')
+        paired_macs=$(timeout 5 bluetoothctl devices Paired 2>/dev/null | awk '{print $2}' | tr '\n' ' ')
         discovered=()
         while read -r _ mac rest; do
             case " $paired_macs " in
                 *" $mac "*) ;;
                 *) discovered+=("$mac $rest") ;;
             esac
-        done < <(bluetoothctl devices)
+        done < <(timeout 10 bluetoothctl devices 2>/dev/null)
         if [ ${#discovered[@]} -eq 0 ]; then
             notify "No new devices found"
             exit 0
@@ -96,7 +98,8 @@ case "$cmd" in
             fi
         done
         [ -n "$mac" ] || exit 0
-        if timeout 30 bluetoothctl pair "$mac" 2>/dev/null | grep -q 'successful'; then
+        pair_out=$(timeout 30 bluetoothctl pair "$mac" 2>/dev/null); pair_rc=$?
+        if [ $pair_rc -eq 0 ] && printf '%s\n' "$pair_out" | grep -q 'successful'; then
             if timeout 15 bluetoothctl trust "$mac" >/dev/null 2>&1 && timeout 30 bluetoothctl connect "$mac" >/dev/null 2>&1; then
                 notify "Paired $pick"
             else

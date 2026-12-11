@@ -36,6 +36,11 @@ install_one() {
     echo "backup: ~/$rel"
   fi
 
+  if [ -L "$src" ]; then
+    ln -s "$(readlink "$src")" "$dst"
+    return
+  fi
+
   if [ "$MODE" = copy ]; then
     cp -p "$src" "$dst"
   else
@@ -45,7 +50,7 @@ install_one() {
 
 while IFS= read -r -d '' src; do
   install_one "$src"
-done < <(find "$SRC" -type f -print0)
+done < <(find "$SRC" \( -type f -o -type l \) -print0)
 
 # Helper scripts must stay executable.
 find "$SRC/.local/bin" "$SRC/bin" "$SRC/Documents" -type f -exec chmod +x {} +

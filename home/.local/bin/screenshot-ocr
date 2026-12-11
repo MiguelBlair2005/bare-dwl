@@ -11,15 +11,24 @@ command -v tesseract >/dev/null 2>&1 || {
 tmp=$(mktemp /tmp/ocr-XXXXXX.png)
 trap 'rm -f "$tmp"' EXIT
 
-grim -g "$(slurp)" "$tmp" 2>/dev/null || exit 0
+geo=$(slurp) || exit 0
+[ -n "$geo" ] || exit 0
 
-text=$(tesseract "$tmp" stdout 2>/dev/null)
-if [ -z "$text" ]; then
+grim -g "$geo" "$tmp" 2>/dev/null || {
+    notify-send -a OCR "Capture failed" "grim could not capture that region" 2>/dev/null
+    exit 1
+}
+
+text=$(timeout 30 tesseract "$tmp" stdout 2>/dev/null) || {
+    notify-send -a OCR "OCR failed" "tesseract exited with an error" 2>/dev/null
+    exit 1
+}
+if [ -z "$(printf '%s' "$text" | tr -d ' \t\n\r\f\v')" ]; then
     notify-send -a OCR "No text found" "OCR found no text in that region" 2>/dev/null
     exit 0
 fi
 
-if printf '%s' "$text" | wl-copy; then
+if printf '%s' "$text" | timeout 10 wl-copy; then
     notify-send "OCR" "Text copied to clipboard"
 else
     notify-send -a OCR "Copy failed" "Could not copy OCR text to the clipboard" 2>/dev/null

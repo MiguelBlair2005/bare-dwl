@@ -3,14 +3,15 @@
 
 set -u
 
-if ! makoctl mode >/dev/null 2>&1; then
+if ! timeout 5 makoctl mode >/dev/null 2>&1; then
     printf '%s\n' "Notifications unavailable" | bemenu-themed -i -p "Notifications " -l 3 -c -W 0.3 >/dev/null
     exit 0
 fi
 
-visible=$(makoctl list -j 2>/dev/null)
-history=$(makoctl history -j 2>/dev/null)
-mode=$(makoctl mode 2>/dev/null)
+visible=$(timeout 5 makoctl list -j 2>/dev/null)
+history=$(timeout 5 makoctl history -j 2>/dev/null)
+mode=$(timeout 5 makoctl mode 2>/dev/null)
+first_history_id=$(printf '%s' "$history" | jq -r '.[0].id // empty' 2>/dev/null)
 n_visible=$(printf '%s' "$visible" | jq 'length' 2>/dev/null)
 n_history=$(printf '%s' "$history" | jq 'length' 2>/dev/null)
 n_visible=${n_visible:-0}
@@ -53,6 +54,16 @@ done
 
 read -r -a args <<< "${actions[$idx]:-}"
 if [ ${#args[@]} -gt 0 ]; then
-    makoctl "${args[@]}" || notify-send -a Notifications "Action failed" "The notification action failed" 2>/dev/null || true
+    stale_restore=0
+    if [ "${args[0]:-}" = "restore" ]; then
+        current_first=$(timeout 5 makoctl history -j 2>/dev/null | jq -r '.[0].id // empty' 2>/dev/null)
+        if [ "$current_first" != "$first_history_id" ]; then
+            stale_restore=1
+            notify-send -a Notifications "Menu outdated" "The newest notification changed while the menu was open" 2>/dev/null || true
+        fi
+    fi
+    if [ "$stale_restore" = 0 ]; then
+        timeout 30 makoctl "${args[@]}" || notify-send -a Notifications "Action failed" "The notification action failed" 2>/dev/null || true
+    fi
 fi
 pgrep -x waybar >/dev/null 2>&1 && pkill -RTMIN+8 waybar || true

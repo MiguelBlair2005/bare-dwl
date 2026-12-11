@@ -40,14 +40,14 @@ items=()
 actions=()
 add_item() { items+=("$1"); actions+=("$2"); }
 
-if ! nmcli -t -f GENERAL.STATE general status >/dev/null 2>&1; then
+if ! timeout 5 nmcli -t -f GENERAL.STATE general status >/dev/null 2>&1; then
     add_item "Network unavailable" ""
     choice=$(printf '%s\n' "${items[@]}" | bemenu-themed -i -p "Network " -l 15 -c -W 0.4)
     exit 0
 fi
 
-wifi_radio=$(nmcli -t -f WIFI radio wifi 2>/dev/null | head -n 1)
-active=$(nmcli -t -f NAME,DEVICE,TYPE connection show --active 2>/dev/null | grep -v ":lo:" | head -n 1)
+wifi_radio=$(timeout 5 nmcli -t -f WIFI radio wifi 2>/dev/null | head -n 1)
+active=$(timeout 10 nmcli -t -f NAME,DEVICE,TYPE connection show --active 2>/dev/null | grep -v ":lo:" | head -n 1)
 split_terse "$active"
 aname=${arr[0]:-}
 adev=${arr[1]:-}
@@ -55,8 +55,14 @@ atype=${arr[2]:-}
 
 cur_ssid=""
 if [ "$atype" = "802-11-wireless" ]; then
-    cur_ssid=$(nmcli -t -f IN-USE,SSID dev wifi 2>/dev/null | grep '^\*' | cut -d: -f2-)
-    signal=$(nmcli -t -f IN-USE,SIGNAL dev wifi 2>/dev/null | grep '^\*' | cut -d: -f2)
+    while IFS= read -r line; do
+        split_terse "$line"
+        if [ "${arr[0]:-}" = "*" ]; then
+            cur_ssid=${arr[1]:-}
+            signal=${arr[2]:-}
+            break
+        fi
+    done < <(timeout 5 nmcli -t -f IN-USE,SSID,SIGNAL dev wifi 2>/dev/null)
     if [ -n "$cur_ssid" ]; then
         add_item "Connected to $cur_ssid (${signal:-?}%)" "device-disconnect $adev"
     else
@@ -70,32 +76,35 @@ fi
 
 ssids=()
 if [ "$wifi_radio" = "enabled" ]; then
-    seen_ids=""
+    declare -A seen_ssids=()
     while IFS= read -r line; do
         split_terse "$line"
         ssid=${arr[0]:-}
         signal=${arr[1]:-}
         [ -n "$ssid" ] || continue
         [ "$ssid" = "$cur_ssid" ] && continue
-        case "$seen_ids" in *"|$ssid|"*) continue ;; esac
-        seen_ids="$seen_ids|$ssid|"
+        [ -n "${seen_ssids[$ssid]:-}" ] && continue
+        seen_ssids[$ssid]=1
         ssids+=("$ssid")
         add_item "$ssid ($signal%)" "wifi-connect $((${#ssids[@]} - 1))"
-    done < <(nmcli -t -f SSID,SIGNAL dev wifi list --rescan no 2>/dev/null | sort -t: -k2,2nr)
+    done < <(timeout 10 nmcli -t -f SSID,SIGNAL dev wifi list --rescan no 2>/dev/null | sort -t: -k2,2nr)
     add_item "Turn Wi-Fi off" "radio wifi off"
 else
     add_item "Turn Wi-Fi on" "radio wifi on"
 fi
 
 wired_names=()
-while IFS= read -r name; do
+while IFS= read -r line; do
+    split_terse "$line"
+    name=${arr[0]:-}
     [ -n "$name" ] || continue
+    [ "${arr[1]:-}" = "802-3-ethernet" ] || continue
     [ "$atype" = "802-3-ethernet" ] && [ "$name" = "$aname" ] && continue
     wired_names+=("$name")
     add_item "Connect wired: $name" "conn-up $((${#wired_names[@]} - 1))"
-done < <(nmcli -t -f NAME,TYPE connection show 2>/dev/null | grep ":802-3-ethernet" | cut -d: -f1)
+done < <(timeout 10 nmcli -t -f NAME,TYPE connection show 2>/dev/null)
 
-radios_on=$(nmcli -t -f WIFI,WWAN radio all 2>/dev/null | grep -c ":enabled")
+radios_on=$(timeout 5 nmcli -t -f WIFI,WWAN radio all 2>/dev/null | grep -c ":enabled")
 if [ "$radios_on" = "0" ]; then
     add_item "Turn airplane mode off" "radio all on"
 else
@@ -120,13 +129,13 @@ read -r cmd arg1 arg2 <<<"$action"
 
 case "$cmd" in
     device-disconnect)
-        nmcli device disconnect "$arg1" >/dev/null 2>&1 \
+        timeout 30 nmcli device disconnect "$arg1" >/dev/null 2>&1 \
             && notify "Disconnected $arg1" \
             || notify "Disconnect failed"
         ;;
     wifi-connect)
         ssid=${ssids[$arg1]}
-        if nmcli device wifi connect "$ssid" >/dev/null 2>&1; then
+        if timeout 30 nmcli device wifi connect "$ssid" >/dev/null 2>&1; then
             notify "Connected to $ssid"
         else
             notify "Could not connect to $ssid"
@@ -135,12 +144,12 @@ case "$cmd" in
         ;;
     conn-up)
         cname=${wired_names[$arg1]}
-        nmcli connection up "$cname" >/dev/null 2>&1 \
+        timeout 30 nmcli connection up "$cname" >/dev/null 2>&1 \
             && notify "Connected $cname" \
             || notify "Could not connect $cname"
         ;;
     radio)
-        nmcli radio "$arg1" "$arg2" >/dev/null 2>&1 \
+        timeout 30 nmcli radio "$arg1" "$arg2" >/dev/null 2>&1 \
             && notify "Radio $arg1 $arg2" \
             || notify "Radio change failed"
         ;;

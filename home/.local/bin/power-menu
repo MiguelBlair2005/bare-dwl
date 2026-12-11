@@ -27,15 +27,24 @@ case "$choice" in
         swaylock -f || notify-send -a Power "Lock failed" "swaylock exited with an error" 2>/dev/null
         ;;
     Logout)
-        confirm "$choice" && pkill -x dwl
+        if confirm "$choice"; then
+            pkill -x dwl || notify-send -a Power "Logout failed" "dwl did not exit" 2>/dev/null
+        fi
+        exit 0
         ;;
     Suspend)
         systemctl suspend || notify-send -a Power "Suspend failed" "systemctl suspend failed" 2>/dev/null
         ;;
     Reboot)
-        confirm "$choice" && systemctl reboot
+        if confirm "$choice"; then
+            systemctl reboot || notify-send -a Power "Reboot failed" "systemctl reboot failed" 2>/dev/null
+        fi
+        exit 0
         ;;
     Shutdown)
-        confirm "$choice" && systemctl poweroff
+        if confirm "$choice"; then
+            systemctl poweroff || notify-send -a Power "Shutdown failed" "systemctl poweroff failed" 2>/dev/null
+        fi
+        exit 0
         ;;
 esac

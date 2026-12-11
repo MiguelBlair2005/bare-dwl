@@ -1184,6 +1184,7 @@ mactel-boot
 madan-fonts
 mailcap
 make
+mako
 malcontent
 malcontent-libs
 man-db

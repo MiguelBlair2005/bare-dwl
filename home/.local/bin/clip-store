@@ -25,7 +25,7 @@ fi
 
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT INT TERM
-cat >"$tmp"
+head -c 10485761 >"$tmp"
 [ -s "$tmp" ] || { rm -f "$tmp"; exit 0; }
 [ "$(stat -c%s "$tmp")" -le 10485760 ] || { rm -f "$tmp"; exit 0; }
 
@@ -49,7 +49,7 @@ if [ "$next" -le "$hi" ]; then next=$((hi + 1)); fi
 id=$(printf '%08d' "$next")
 printf '%s' $((next + 1)) >"$counter_file"
 mime=$(file -b --mime-type "$tmp")
-cp "$tmp" "$dir/.tmp-$id.data"
+cp "$tmp" "$dir/.tmp-$id.data" || exit 1
 printf '%s' "$mime" >"$dir/$id.mime"
 case "$mime" in
     image/*)
@@ -63,7 +63,7 @@ case "$mime" in
         printf '\n' >>"$dir/$id.preview"
         ;;
 esac
-mv "$dir/.tmp-$id.data" "$dir/$id.data"
+mv "$dir/.tmp-$id.data" "$dir/$id.data" || exit 1
 rm -f "$tmp"
 trap - EXIT INT TERM
 

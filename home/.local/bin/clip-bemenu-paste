@@ -25,8 +25,8 @@ trap 'rm -f "$skipflag"' EXIT
 touch "$skipflag"
 copy_ok=1
 case "$mime" in
-    text/*|"") wl-copy <"$data" || copy_ok=0 ;;
-    *) wl-copy --type "$mime" <"$data" || copy_ok=0 ;;
+    text/*|"") timeout 10 wl-copy <"$data" || copy_ok=0 ;;
+    *) timeout 10 wl-copy --type "$mime" <"$data" || copy_ok=0 ;;
 esac
 if [ "$copy_ok" != 1 ]; then
     notify-send -a Clipboard "Copy failed" "Could not copy the selected entry" 2>/dev/null
@@ -35,7 +35,7 @@ fi
 
 # Wait for the wl-paste watcher to see the flag and skip storing this pick.
 # Then let focus return to the window we will paste into.
-for _ in $(seq 1 20); do
+for _ in $(seq 1 80); do
     [ ! -e "$skipflag" ] && break
     sleep 0.05
 done
@@ -43,4 +43,4 @@ rm -f "$skipflag"
 trap - EXIT
 sleep 0.1
 
-wtype -M ctrl -k v
+wtype -M ctrl -k v || notify-send -a Clipboard "Paste failed" "Entry copied, but sending Ctrl+V failed" 2>/dev/null
