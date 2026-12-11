@@ -32,6 +32,7 @@ sudo install -D -m644 "$SETUP/dwl.desktop" /usr/share/wayland-sessions/dwl.deskt
 sudo install -D -m644 "$SETUP/dwl.desktop" /usr/local/share/wayland-sessions/dwl.desktop
 
 sudo systemctl enable ly@tty1.service
+sudo sed -i 's/^shell = true/shell = false/' /etc/ly/config.ini
 sudo systemctl enable powertop.service
 sudo rm -f /etc/dnf/protected.d/fedora-sway.conf
 sudo dnf remove -y sddm sway sway-config-fedora || true
