@@ -40,7 +40,7 @@ items=()
 actions=()
 add_item() { items+=("$1"); actions+=("$2"); }
 
-if ! timeout 5 nmcli -t -f GENERAL.STATE general status >/dev/null 2>&1; then
+if ! timeout 5 nmcli -t -f STATE general status >/dev/null 2>&1; then
     add_item "Network unavailable" ""
     choice=$(printf '%s\n' "${items[@]}" | bemenu-themed -i -p "Network " -l 15 -c -W 0.4)
     exit 0
@@ -62,7 +62,7 @@ if [ "$atype" = "802-11-wireless" ]; then
             signal=${arr[2]:-}
             break
         fi
-    done < <(timeout 5 nmcli -t -f IN-USE,SSID,SIGNAL dev wifi 2>/dev/null)
+    done < <(timeout 10 nmcli -t -f IN-USE,SSID,SIGNAL dev wifi list --rescan no 2>/dev/null)
     if [ -n "$cur_ssid" ]; then
         add_item "Connected to $cur_ssid (${signal:-?}%)" "device-disconnect $adev"
     else
@@ -87,7 +87,7 @@ if [ "$wifi_radio" = "enabled" ]; then
         seen_ssids[$ssid]=1
         ssids+=("$ssid")
         add_item "$ssid ($signal%)" "wifi-connect $((${#ssids[@]} - 1))"
-    done < <(timeout 10 nmcli -t -f SSID,SIGNAL dev wifi list --rescan no 2>/dev/null | sort -t: -k2,2nr)
+    done < <(timeout 20 nmcli -t -f SSID,SIGNAL dev wifi list --rescan yes 2>/dev/null | sort -t: -k2,2nr)
     add_item "Turn Wi-Fi off" "radio wifi off"
 else
     add_item "Turn Wi-Fi on" "radio wifi on"
