@@ -44,3 +44,7 @@ Every reply from every agent including subagents. Answer first, then only what i
 No exceptions for research, verification, analysis or long questions. "Always on" means always. Do not expand because a task asks for breadth or sources. Give the answer and the two or three facts that change the decision, then stop. If the user wants the full report, they will ask. Do not revert to long replies after one short one.
 
 Breach, 2026-11-26: treated this rule as optional during a country-comparison thread. Wrote several long reports, was corrected, wrote a short reply, then expanded again. The excuse was that the topic was complex. It was not valid.
+
+## T3 preview tab
+
+In a T3 Code thread, use the `preview_*` tools in the `t3-code` namespace for the preview panel beside the chat. Start with `preview_status`, then `preview_open` or `preview_navigate`. Never use the OpenCode desktop `browser.*` tools for that panel. They return `not_attached` in T3 threads.

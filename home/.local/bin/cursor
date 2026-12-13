@@ -1,0 +1,4 @@
+#!/bin/sh
+# Launch the Cursor AppImage so bemenu-run (which lists PATH programs,
+# not desktop entries) can find it.
+exec /home/miguel/Applications/cursor.AppImage --ozone-platform-hint=auto "$@"
