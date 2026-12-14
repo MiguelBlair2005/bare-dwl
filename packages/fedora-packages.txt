@@ -266,6 +266,8 @@ libmng
 libmtp
 libnetapi
 libobjc
+libreoffice-impress
+libreoffice-writer
 libva-intel-media-driver
 libxkbcommon-devel
 logrotate
