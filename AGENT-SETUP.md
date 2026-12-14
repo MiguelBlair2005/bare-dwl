@@ -37,7 +37,9 @@ steps in order. Ask the user only where a step says to ask.
    AppImages go in `~/Applications` downloaded or copied by hand:
    T3 Code (official pingdotgg/t3code release), Helium, Cursor.
    The `noodle` binary is a poteto/noodle v0.1.5 build; rebuild from
-   upstream or copy the file.
+   upstream or copy the file. Office app: OnlyOffice by Flatpak,
+   `flatpak install --user -y flathub org.onlyoffice.desktopeditors`
+   (LibreOffice is deliberately not installed).
 8. Log out and back in through ly with the dwl session, or reboot if
    the user agrees. Then verify and report, with evidence:
    - `systemctl --failed` and `systemctl --user list-units --failed`
