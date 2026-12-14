@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ONLYOFFICE
+Exec=/home/miguel/.local/bin/onlyoffice
+Icon=/home/miguel/.local/share/flatpak/exports/share/icons/hicolor/48x48/apps/org.onlyoffice.desktopeditors.png
+Terminal=false
+Categories=Office;
