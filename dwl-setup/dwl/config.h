@@ -120,7 +120,7 @@ static const enum libinput_config_tap_button_map button_map = LIBINPUT_CONFIG_TA
 static const char *termcmd[] = { "foot", NULL };
 static const char *menucmd[] = { "bemenu-run", "-i", "-c", "-l", "15", "-W", "0.3", "--fn", "Noto Sans Mono 14", "-B", "2", "-R", "0", "--bdr", "#a89984", "--tb", "#32302f", "--tf", "#fbf1c7", "--nb", "#32302f", "--nf", "#ebdbb2", "--sb", "#665c54", "--sf", "#fbf1c7", "--hf", "#fabd2f", "--fbf", "#fabd2f", NULL };
 static const char *clipcmd[] = { "/home/miguel/.local/bin/clip-bemenu-paste", NULL };
-static const char *thunarcmd[] = { "thunar", NULL };
+static const char *filecmd[] = { "pcmanfm", NULL };
 static const char *ocrcmd[] = { "/home/miguel/.local/bin/screenshot-ocr", NULL };
 static const char *powermenu[] = { "/home/miguel/.local/bin/power-menu", NULL };
 static const char *handycmd[] = { "handy", "--toggle-transcription", NULL };
@@ -150,7 +150,7 @@ static const Key keys[] = {
 	{ MODKEY,                    XKB_KEY_m,           setlayout,        {.v = &layouts[2]} },
 	{ MODKEY,                    XKB_KEY_space,       setlayout,        {0} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_space,       togglefloating,   {0} },
-	{ MODKEY,                    XKB_KEY_e,           spawn,            {.v = thunarcmd} },
+	{ MODKEY,                    XKB_KEY_e,           spawn,            {.v = filecmd} },
 	{ MODKEY,                    XKB_KEY_comma,       focusmon,         {.i = WLR_DIRECTION_LEFT} },
 	{ MODKEY,                    XKB_KEY_period,      focusmon,         {.i = WLR_DIRECTION_RIGHT} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_comma,       tagmon,           {.i = WLR_DIRECTION_LEFT} },

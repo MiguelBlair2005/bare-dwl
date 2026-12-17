@@ -322,6 +322,7 @@ passt-selinux
 passwdqc
 pavucontrol
 pciutils
+pcmanfm
 perl-AutoLoader
 perl-B
 perl-base
@@ -480,8 +481,6 @@ teamd
 tecla
 tesseract
 thermald
-Thunar
-thunar-archive-plugin
 time
 tiwilink-firmware
 toolbox
