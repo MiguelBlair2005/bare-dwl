@@ -1,0 +1,17 @@
+#!/bin/sh
+# Toggle a three-month calendar popup. Click the bar clock again to close it.
+pidfile="${XDG_STATE_HOME:-$HOME/.local/state}/calendar-popup.pid"
+mkdir -p "$(dirname "$pidfile")"
+
+if [ -f "$pidfile" ]; then
+    pid=$(cat "$pidfile" 2>/dev/null)
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+        kill "$pid" 2>/dev/null
+        rm -f "$pidfile"
+        exit 0
+    fi
+    rm -f "$pidfile"
+fi
+
+foot --app-id=calendar -T calendar -W 64x9 -e sh -c 'cal -3; read -r' &
+echo $! > "$pidfile"

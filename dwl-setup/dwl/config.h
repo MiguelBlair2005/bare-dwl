@@ -26,6 +26,7 @@ static int log_level = WLR_ERROR;
 static const Rule rules[] = {
 	/* app_id             title       tags mask     isfloating   monitor */
 	{ "helium",           NULL,       0,            0,           -1 }, /* Helium browser: tiled on current tags */
+	{ "calendar",         NULL,       0,            1,           -1 }, /* bar clock popup: floating */
     /* at least one rule must exist */
 };
 

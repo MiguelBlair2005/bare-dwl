@@ -49,7 +49,7 @@ done <"$tracked_list"
 rm -f "$tracked_list"
 
 # Dwl-era scripts that may not be tracked yet.
-for rel in home/.local/bin/clip-store home/.local/bin/clip-list home/.local/bin/clip-bemenu-paste home/.local/bin/bemenu-themed home/.local/bin/dwl-status home/.local/bin/dwl-autostart home/.local/bin/volume-helper home/.local/bin/screenshot-ocr home/.local/bin/cursor; do
+for rel in home/.local/bin/clip-store home/.local/bin/clip-list home/.local/bin/clip-bemenu-paste home/.local/bin/bemenu-themed home/.local/bin/dwl-status home/.local/bin/dwl-autostart home/.local/bin/volume-helper home/.local/bin/screenshot-ocr home/.local/bin/cursor home/.local/bin/calendar-popup; do
   src="$HOME/${rel#home/}"
   [ -f "$src" ] || continue
   dst="$REPO/$rel"

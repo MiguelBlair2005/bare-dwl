@@ -86,7 +86,7 @@ while :; do
 
     status="^lm(/home/miguel/.local/bin/idle-toggle)$eye^lm() · 🖥${cpu_pct}% · 🧠${mem_pct}%"
     [ -n "$bat" ] && status="$status · $bat"
-    status="$status · ^lm(/home/miguel/.local/bin/network-menu)$net^lm() · ^lm(/home/miguel/.config/waybar/bluetooth-menu.sh)$bt^lm() · ^lm(/home/miguel/.config/waybar/notification-menu.sh)$notif^lm() · $clock"
+    status="$status · ^lm(/home/miguel/.local/bin/network-menu)$net^lm() · ^lm(/home/miguel/.config/waybar/bluetooth-menu.sh)$bt^lm() · ^lm(/home/miguel/.config/waybar/notification-menu.sh)$notif^lm() · ^lm(/home/miguel/.local/bin/calendar-popup)$clock^lm()"
     timeout 5 dwlb -status all "$status" || echo "dwl-status: dwlb -status failed" >&2
     sleep 5
 done
