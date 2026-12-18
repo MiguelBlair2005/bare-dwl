@@ -4,7 +4,7 @@
 set -u
 
 if ! timeout 5 makoctl mode >/dev/null 2>&1; then
-    printf '%s\n' "Notifications unavailable" | bemenu-themed -i -p "Notifications " -l 3 -c -W 0.3 >/dev/null
+    printf '%s\n' "Notifications unavailable" | bemenu-themed -i -p "Notifications " -l 3 -c -W 0.5 >/dev/null
     exit 0
 fi
 
@@ -31,16 +31,18 @@ fi
 
 if [ "$n_history" -gt 0 ]; then
     last=$(printf '%s' "$history" | jq -r '.[0] | "\(.app_name // "?" | gsub("\n"; " ")): \(.summary // "" | gsub("\n"; " "))"')
-    add "Restore last: $last" "restore"
+    last=${last:0:70}
+    add "Restore last of $n_history in history: $last" "restore"
 fi
 
 while IFS=$'\t' read -r id label; do
+    label=${label:0:70}
     [ -n "$id" ] && add "$label (#$id)" "dismiss -n $id"
 done < <(printf '%s' "$visible" | jq -r '.[] | "\(.id)\t\(.app_name // "?" | gsub("\n"; " ")): \(.summary // "" | gsub("\n"; " "))"')
 
 [ ${#items[@]} -gt 0 ] || exit 0
 
-sel=$(printf '%s\n' "${items[@]}" | bemenu-themed -i -p "Notifications " -l 12 -c -W 0.3)
+sel=$(printf '%s\n' "${items[@]}" | bemenu-themed -i -p "Notifications " -l 12 -c -W 0.5)
 [ -n "$sel" ] || exit 0
 
 idx=-1

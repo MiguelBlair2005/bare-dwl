@@ -17,5 +17,8 @@ layer=overlay
 on-button-left=invoke-default-action
 on-button-right=dismiss
 
+[app-name="volume-helper"]
+history=0
+
 [mode=do-not-disturb]
 invisible=1

@@ -70,10 +70,8 @@ while :; do
     history=${history:-0}
     if [ "$paused" = "true" ]; then
         notif="🔕${history}"
-    elif [ "$pending" -gt 0 ]; then
-        notif="🔔${pending}"
     else
-        notif="🔔${history}"
+        notif="🔔${pending}"
     fi
 
     eye="^fg(808080)👁^fg()"
