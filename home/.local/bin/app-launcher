@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# App launcher for the dwlb bar: only .desktop applications, no PATH binaries.
+set -u
+
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+
+declare -A seen=()
+dirs=("${XDG_DATA_HOME:-$HOME/.local/share}/applications" /usr/local/share/applications /usr/share/applications)
+for dir in "${dirs[@]}"; do
+    [ -d "$dir" ] || continue
+    for f in "$dir"/*.desktop; do
+        [ -e "$f" ] || continue
+        id=${f##*/}
+        [ -n "${seen[$id]:-}" ] && continue
+        seen[$id]=1
+        type=$(grep -m1 '^Type=' "$f" | cut -d= -f2-)
+        [ "$type" = "Application" ] || continue
+        grep -q '^NoDisplay=true' "$f" && continue
+        grep -q '^Hidden=true' "$f" && continue
+        name=$(grep -m1 '^Name=' "$f" | cut -d= -f2-)
+        exec_line=$(grep -m1 '^Exec=' "$f" | cut -d= -f2-)
+        [ -n "$name" ] && [ -n "$exec_line" ] || continue
+        terminal=$(grep -m1 '^Terminal=' "$f" | cut -d= -f2-)
+        printf '%s\t%s\t%s\n' "$name" "$terminal" "$exec_line" >> "$tmp"
+    done
+done
+
+[ -s "$tmp" ] || exit 0
+sort -f "$tmp" -o "$tmp"
+
+names=()
+cmds=()
+while IFS=$'\t' read -r name terminal exec_line; do
+    names+=("$name")
+    exec_line=${exec_line//%%/$'\x01'}
+    exec_line=${exec_line//\%[fFuUdDisck]/}
+    exec_line=${exec_line//$'\x01'/%}
+    if [ "$terminal" = "true" ]; then
+        cmds+=("foot -e sh -c $(printf '%q' "$exec_line")")
+    else
+        cmds+=("$exec_line")
+    fi
+done < "$tmp"
+
+sel=$(printf '%s\n' "${names[@]}" | bemenu-themed -i -c -l 15 -W 0.3 -p "Apps ")
+[ -n "$sel" ] || exit 0
+
+for i in "${!names[@]}"; do
+    if [ "${names[$i]}" = "$sel" ]; then
+        nohup sh -c "${cmds[$i]}" >/dev/null 2>&1 &
+        break
+    fi
+done

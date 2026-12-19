@@ -119,7 +119,7 @@ static const enum libinput_config_tap_button_map button_map = LIBINPUT_CONFIG_TA
 
 /* commands */
 static const char *termcmd[] = { "foot", NULL };
-static const char *menucmd[] = { "bemenu-run", "-i", "-c", "-l", "15", "-W", "0.3", "--fn", "Noto Sans Mono 14", "-B", "2", "-R", "0", "--bdr", "#a89984", "--tb", "#32302f", "--tf", "#fbf1c7", "--nb", "#32302f", "--nf", "#ebdbb2", "--sb", "#665c54", "--sf", "#fbf1c7", "--hf", "#fabd2f", "--fbf", "#fabd2f", NULL };
+static const char *menucmd[] = { "/home/miguel/.local/bin/app-launcher", NULL };
 static const char *clipcmd[] = { "/home/miguel/.local/bin/clip-bemenu-paste", NULL };
 static const char *filecmd[] = { "pcmanfm", NULL };
 static const char *ocrcmd[] = { "/home/miguel/.local/bin/screenshot-ocr", NULL };
@@ -127,7 +127,7 @@ static const char *powermenu[] = { "/home/miguel/.local/bin/power-menu", NULL };
 static const char *handycmd[] = { "handy", "--toggle-transcription", NULL };
 static const char *handypostcmd[] = { "handy", "--toggle-post-process", NULL };
 static const int tap_super_launcher = 1;
-static const char *taplaunchcmd[] = { "bemenu-run", "-i", "-c", "-l", "15", "-W", "0.3", "--fn", "Noto Sans Mono 14", "-B", "2", "-R", "0", "--bdr", "#a89984", "--tb", "#32302f", "--tf", "#fbf1c7", "--nb", "#32302f", "--nf", "#ebdbb2", "--sb", "#665c54", "--sf", "#fbf1c7", "--hf", "#fabd2f", "--fbf", "#fabd2f", NULL };
+static const char *taplaunchcmd[] = { "/home/miguel/.local/bin/app-launcher", NULL };
 
 #include "shiftview.c"
 
