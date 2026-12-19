@@ -27,11 +27,11 @@ steps in order. Ask the user only where a step says to ask.
    ly on tty1, and removes sddm and sway if present.
 5. Enable the backup timers:
    `systemctl --user enable --now bare-dwl-push.timer docs-push.timer`
-6. Clone the other two repos the same way:
-   - Documents: `MiguelBlair2005/documents` into `~/Documents`
-   - Agent settings: `MiguelBlair2005/opencode-config` into
-     `~/opencode-config` (reference copy; live agent config arrives
-     via the `home/.config/opencode` mirror in step 3)
+6. Clone Documents the same way:
+   `MiguelBlair2005/documents` into `~/Documents` (private; needs
+   GitHub login on this machine, otherwise report it as manual).
+   Agent settings need no separate clone: they arrive via the
+   `home/.config/opencode` mirror in step 3.
 7. Tell the user the hand-copy list. These never go on GitHub:
    browser profiles and passwords, SSH and GPG keys, keyrings.
    AppImages go in `~/Applications` downloaded or copied by hand:
