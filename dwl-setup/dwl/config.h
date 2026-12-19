@@ -169,7 +169,7 @@ static const Key keys[] = {
 	{ WLR_MODIFIER_ALT,          XKB_KEY_t,          spawn,           {.v = termcmd} },
 	{ WLR_MODIFIER_ALT,          XKB_KEY_F4,         killclient,      {0} },
 	{ MODKEY,                    XKB_KEY_Up,         togglefullscreen,{0} },
-	{ MODKEY,                    XKB_KEY_w,          togglefullscreen,{0} },
+	{ MODKEY,                    XKB_KEY_w,          togglemonocle,   {0} },
 	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_h,          focusdir,        {.ui = 0} },
 	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_l,          focusdir,        {.ui = 1} },
 	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_k,          focusdir,        {.ui = 2} },

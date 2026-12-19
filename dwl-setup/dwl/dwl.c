@@ -368,6 +368,7 @@ static void setcursorshape(struct wl_listener *listener, void *data);
 static void setfloating(Client *c, int floating);
 static void setfullscreen(Client *c, int fullscreen);
 static void setlayout(const Arg *arg);
+static void togglemonocle(const Arg *arg);
 static void setmfact(const Arg *arg);
 static void setmon(Client *c, Monitor *m, uint32_t newtags);
 static void setpsel(struct wl_listener *listener, void *data);
@@ -2881,6 +2882,22 @@ setlayout(const Arg *arg)
 	strncpy(selmon->ltsymbol, selmon->lt[selmon->sellt]->symbol, LENGTH(selmon->ltsymbol));
 	arrange(selmon);
 	printstatus();
+}
+
+/* Toggle between monocle and tile. */
+void
+togglemonocle(const Arg *arg)
+{
+	Arg a;
+	size_t i;
+	void (*want)(Monitor *) = selmon && selmon->lt[selmon->sellt]->arrange == monocle ? tile : monocle;
+
+	if (!selmon)
+		return;
+	for (i = 0; i < LENGTH(layouts); i++)
+		if (layouts[i].arrange == want)
+			a.v = &layouts[i];
+	setlayout(&a);
 }
 
 /* arg > 1.0 will set mfact absolutely */
