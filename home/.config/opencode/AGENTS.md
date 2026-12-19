@@ -47,4 +47,4 @@ Breach, 2026-11-26: treated this rule as optional during a country-comparison th
 
 ## T3 preview tab
 
-In a T3 Code thread, use the `preview_*` tools in the `t3-code` namespace for the preview panel beside the chat. Start with `preview_status`, then `preview_open` or `preview_navigate`. Never use the OpenCode desktop `browser.*` tools for that panel. They return `not_attached` in T3 threads.
+For the T3 preview panel use the `preview_*` tools, never `browser.*`.
