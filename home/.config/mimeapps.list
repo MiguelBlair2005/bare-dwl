@@ -14,6 +14,6 @@ application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=libreoffice-st
 text/x-c++src=cursor.desktop;
 application/vnd.openxmlformats-officedocument.wordprocessingml.document=gcr-viewer.desktop;helium.desktop;orca.desktop;
 text/markdown=libreoffice-writer.desktop;cursor.desktop;
-application/pdf=libreoffice-writer.desktop;org.pwmt.zathura-pdf-poppler.desktop;
+application/pdf=libreoffice-writer.desktop;helium.desktop;
 application/vnd.openxmlformats-officedocument.presentationml.presentation=libreoffice-startcenter.desktop;libreoffice-writer.desktop;
 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=helium.desktop;libreoffice-startcenter.desktop;

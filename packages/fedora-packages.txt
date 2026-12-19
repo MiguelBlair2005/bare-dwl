@@ -131,7 +131,6 @@ handy
 helium-bin
 hfsplus-tools
 hostname
-htop
 hunspell
 hyperv-daemons
 ibus-anthy
@@ -285,7 +284,6 @@ microcode_ctl
 minicom
 ModemManager
 mpage
-mpv
 mt7xxx-firmware
 mtr
 ncurses
@@ -512,7 +510,6 @@ xdg-desktop-portal-wlr
 xdotool
 xfsprogs
 xorg-x11-server-Xvfb
-zathura
 zathura-pdf-poppler
 zip
 zram-generator-defaults
