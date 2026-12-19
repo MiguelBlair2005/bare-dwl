@@ -132,7 +132,6 @@ static const char *taplaunchcmd[] = { "/home/miguel/.local/bin/app-launcher", NU
 
 static const Key keys[] = {
 	/* modifier                  key                  function          argument */
-	{ MODKEY,                    XKB_KEY_i,           incnmaster,       {.i = +1} },
 	{ MODKEY,                    XKB_KEY_Return,      spawn,            {.v = termcmd} },
 	{ MODKEY,                    XKB_KEY_t,           setlayout,        {.v = &layouts[0]} },
 	{ MODKEY,                    XKB_KEY_f,           setlayout,        {.v = &layouts[1]} },
@@ -140,10 +139,6 @@ static const Key keys[] = {
 	{ MODKEY,                    XKB_KEY_space,       togglemonocle,    {0} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_space,       togglefloating,   {0} },
 	{ MODKEY,                    XKB_KEY_e,           spawn,            {.v = filecmd} },
-	{ MODKEY,                    XKB_KEY_comma,       focusmon,         {.i = WLR_DIRECTION_LEFT} },
-	{ MODKEY,                    XKB_KEY_period,      focusmon,         {.i = WLR_DIRECTION_RIGHT} },
-	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_comma,       tagmon,           {.i = WLR_DIRECTION_LEFT} },
-	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_period,      tagmon,           {.i = WLR_DIRECTION_RIGHT} },
 	TAGKEYS(                     XKB_KEY_1,           0),
 	TAGKEYS(                     XKB_KEY_2,           1),
 	TAGKEYS(                     XKB_KEY_3,           2),
@@ -156,7 +151,6 @@ static const Key keys[] = {
 	TAGKEYS(                     XKB_KEY_0,           9),
 	{ WLR_MODIFIER_ALT,          XKB_KEY_Tab,        focusstack,      {.i = +1} },
 	{ WLR_MODIFIER_ALT|WLR_MODIFIER_SHIFT, XKB_KEY_ISO_Left_Tab, focusstack, {.i = -1} },
-	{ WLR_MODIFIER_ALT,          XKB_KEY_t,          spawn,           {.v = termcmd} },
 	{ WLR_MODIFIER_ALT,          XKB_KEY_F4,         killclient,      {0} },
 	{ MODKEY,                    XKB_KEY_Left,       setmfact,         {.f = -0.05f} },
 	{ MODKEY,                    XKB_KEY_Right,      setmfact,         {.f = +0.05f} },
@@ -184,9 +178,6 @@ static const Key keys[] = {
 	{ 0,                         XKB_KEY_XF86AudioPrev,      spawn,    SHCMD("playerctl previous") },
 	{ 0,                         XKB_KEY_XF86AudioForward,   spawn,    SHCMD("playerctl position +10") },
 	{ 0,                         XKB_KEY_XF86AudioRewind,    spawn,    SHCMD("playerctl position -10") },
-	{ 0,                         XKB_KEY_Print,              spawn,    SHCMD("mkdir -p ~/Pictures/Screenshots && grim ~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png") },
-	{ WLR_MODIFIER_CTRL,         XKB_KEY_Print,              spawn,    SHCMD("mkdir -p ~/Pictures/Screenshots && grim -g \"$(slurp)\" ~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png") },
-	{ MODKEY|WLR_MODIFIER_CTRL|WLR_MODIFIER_SHIFT, XKB_KEY_q, quit,          {0} },
 
 	/* Ctrl-Alt-Backspace and Ctrl-Alt-Fx used to be handled by X server */
 	/* Ctrl-Alt-Fx is used to switch to another VT, if you don't know what a VT is
