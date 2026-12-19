@@ -29,7 +29,7 @@ swayidle -w \
     lock 'swaylock -f' \
     unlock 'pkill -xu "$USER" -SIGUSR1 swaylock' &
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP 2>/dev/null || true
-systemctl --user mask app-blueman@autostart.service 'app-nm\x2dapplet@autostart.service' 2>/dev/null || true
+systemctl --user mask 'app-nm\x2dapplet@autostart.service' 2>/dev/null || true
 sh -c 'systemctl --user is-active dwl-graphical-holder >/dev/null 2>&1 || systemd-run --user --unit=dwl-graphical-holder --collect -p BindsTo=graphical-session.target -p After=graphical-session.target /bin/sleep infinity >/dev/null 2>&1; busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus StartServiceByName su org.freedesktop.portal.Desktop 0 >/dev/null 2>&1' &
 # Collapse the login keyring race to one daemon. PAM starts an unlocked
 # daemon at login, but early app launches can still trigger D-Bus

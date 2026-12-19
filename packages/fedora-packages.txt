@@ -20,7 +20,6 @@ bash-completion
 bc
 bemenu
 bind-utils
-blueman
 bluez-cups
 bolt
 brcmfmac-firmware
@@ -29,8 +28,8 @@ breeze-gtk-common
 breeze-icon-theme
 brlapi
 brltty
-btrfs-assistant
 btrfs-progs
+btrfsmaintenance
 bzip2
 chrony
 cifs-utils
@@ -87,7 +86,6 @@ fedora-release-sway
 fedora-workstation-repositories
 file
 filesystem
-firewall-config
 firewalld
 foot
 fpaste
@@ -147,7 +145,6 @@ ibus-m17n
 ibus-table-chinese-cangjie
 ibus-typing-booster
 idevicerestore
-im-chooser
 imsettings
 imsettings-gsettings
 imsettings-libs
@@ -244,7 +241,6 @@ kf6-solid
 kf6-sonnet
 kf6-syntax-highlighting
 kio-admin
-kmouth
 knighttime
 kpipewire
 kquickimageeditor-qt6
@@ -423,7 +419,6 @@ qcoro-qt6
 qemu-user-static-aarch64
 qemu-user-static-arm
 qemu-user-static-x86
-qrca
 qt5-qtspeech
 qt5-qtsvg
 qt6-qt5compat
@@ -467,8 +462,6 @@ sudo
 swayidle
 swaylock
 symlinks
-system-config-language
-system-config-printer
 system-config-printer-udev
 systemd
 systemd-devel
@@ -487,7 +480,6 @@ toolbox
 traceroute
 tree
 tuned-ppd
-tuned-switcher
 unzip
 usb_modeswitch
 usbutils
@@ -515,7 +507,6 @@ wlsunset
 words
 wpa_supplicant
 wtype
-xarchiver
 xdg-desktop-portal-gtk
 xdg-desktop-portal-wlr
 xdotool
