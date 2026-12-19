@@ -44,4 +44,4 @@ static pixman_color_t inactive_bg_color = HEX_COLOR(0x222222ff);
 static pixman_color_t urgent_fg_color = HEX_COLOR(0xffffffff);
 static pixman_color_t urgent_bg_color = HEX_COLOR(0x900000ff);
 static pixman_color_t middle_bg_color = HEX_COLOR(0x222222ff);
-static pixman_color_t middle_bg_color_selected = HEX_COLOR(0x7f1d1dff);
+static pixman_color_t middle_bg_color_selected = HEX_COLOR(0x808080ff);
