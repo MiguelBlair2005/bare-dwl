@@ -12,7 +12,7 @@ static const unsigned int cursor_size      = 72;
 static const unsigned int snap             = 32; /* snap pixel */
 static const float rootcolor[]             = COLOR(0x000000ff);
 static const float bordercolor[]           = COLOR(0x333333ff);
-static const float focuscolor[]            = COLOR(0x7f1d1dff);
+static const float focuscolor[]            = COLOR(0x808080ff);
 static const float urgentcolor[]           = COLOR(0x900000ff);
 /* This conforms to the xdg-protocol. Set the alpha to zero to restore the old behavior */
 static const float fullscreen_bg[]         = {0.0f, 0.0f, 0.0f, 1.0f}; /* You can also use glsl colors */
@@ -83,7 +83,7 @@ LIBINPUT_CONFIG_CLICK_METHOD_NONE
 LIBINPUT_CONFIG_CLICK_METHOD_BUTTON_AREAS
 LIBINPUT_CONFIG_CLICK_METHOD_CLICKFINGER
 */
-static const enum libinput_config_click_method click_method = LIBINPUT_CONFIG_CLICK_METHOD_BUTTON_AREAS;
+static const enum libinput_config_click_method click_method = LIBINPUT_CONFIG_CLICK_METHOD_CLICKFINGER;
 
 /* You can choose between:
 LIBINPUT_CONFIG_SEND_EVENTS_ENABLED
@@ -96,7 +96,7 @@ static const uint32_t send_events_mode = LIBINPUT_CONFIG_SEND_EVENTS_ENABLED;
 LIBINPUT_CONFIG_ACCEL_PROFILE_FLAT
 LIBINPUT_CONFIG_ACCEL_PROFILE_ADAPTIVE
 */
-static const enum libinput_config_accel_profile accel_profile = LIBINPUT_CONFIG_ACCEL_PROFILE_ADAPTIVE;
+static const enum libinput_config_accel_profile accel_profile = LIBINPUT_CONFIG_ACCEL_PROFILE_FLAT;
 static const double accel_speed = 0.5;
 
 /* You can choose between:
@@ -132,21 +132,12 @@ static const char *taplaunchcmd[] = { "/home/miguel/.local/bin/app-launcher", NU
 
 static const Key keys[] = {
 	/* modifier                  key                  function          argument */
-	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_Return,      spawn,            {.v = termcmd} },
-	{ MODKEY,                    XKB_KEY_b,           togglebar,        {0} },
-	{ MODKEY,                    XKB_KEY_j,           focusstack,       {.i = +1} },
-	{ MODKEY,                    XKB_KEY_k,           focusstack,       {.i = -1} },
 	{ MODKEY,                    XKB_KEY_i,           incnmaster,       {.i = +1} },
-	{ MODKEY,                    XKB_KEY_h,           setmfact,         {.f = -0.05f} },
-	{ MODKEY,                    XKB_KEY_l,           setmfact,         {.f = +0.05f} },
 	{ MODKEY,                    XKB_KEY_Return,      spawn,            {.v = termcmd} },
-	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_Return,      zoom,             {0} },
-	{ MODKEY,                    XKB_KEY_Tab,         shiftview,        {.i = +1} },
-	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_q,           killclient,       {0} },
 	{ MODKEY,                    XKB_KEY_t,           setlayout,        {.v = &layouts[0]} },
 	{ MODKEY,                    XKB_KEY_f,           setlayout,        {.v = &layouts[1]} },
 	{ MODKEY,                    XKB_KEY_m,           setlayout,        {.v = &layouts[2]} },
-	{ MODKEY,                    XKB_KEY_space,       setlayout,        {0} },
+	{ MODKEY,                    XKB_KEY_space,       togglemonocle,    {0} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_space,       togglefloating,   {0} },
 	{ MODKEY,                    XKB_KEY_e,           spawn,            {.v = filecmd} },
 	{ MODKEY,                    XKB_KEY_comma,       focusmon,         {.i = WLR_DIRECTION_LEFT} },
@@ -163,26 +154,15 @@ static const Key keys[] = {
 	TAGKEYS(                     XKB_KEY_8,           7),
 	TAGKEYS(                     XKB_KEY_9,           8),
 	TAGKEYS(                     XKB_KEY_0,           9),
-	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_ISO_Left_Tab, shiftview,       {.i = -1} },
 	{ WLR_MODIFIER_ALT,          XKB_KEY_Tab,        focusstack,      {.i = +1} },
 	{ WLR_MODIFIER_ALT|WLR_MODIFIER_SHIFT, XKB_KEY_ISO_Left_Tab, focusstack, {.i = -1} },
 	{ WLR_MODIFIER_ALT,          XKB_KEY_t,          spawn,           {.v = termcmd} },
 	{ WLR_MODIFIER_ALT,          XKB_KEY_F4,         killclient,      {0} },
-	{ MODKEY,                    XKB_KEY_Up,         togglefullscreen,{0} },
-	{ MODKEY,                    XKB_KEY_w,          togglemonocle,   {0} },
-	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_h,          focusdir,        {.ui = 0} },
-	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_l,          focusdir,        {.ui = 1} },
-	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_k,          focusdir,        {.ui = 2} },
-	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_j,          focusdir,        {.ui = 3} },
-	{ MODKEY,                    XKB_KEY_Left,       focusdir,        {.ui = 0} },
-	{ MODKEY,                    XKB_KEY_Right,      focusdir,        {.ui = 1} },
-	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_j,          movestack,       {.i = +1} },
-	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_k,          movestack,       {.i = -1} },
+	{ MODKEY,                    XKB_KEY_Left,       setmfact,         {.f = -0.05f} },
+	{ MODKEY,                    XKB_KEY_Right,      setmfact,         {.f = +0.05f} },
 	{ MODKEY,                    XKB_KEY_v,          spawn,           {.v = clipcmd} },
-	{ WLR_MODIFIER_ALT,          XKB_KEY_v,          spawn,           {.v = clipcmd} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_s,          spawn,           SHCMD("grim -g \"$(slurp)\" - | wl-copy --type image/png") },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_o,          spawn,           {.v = ocrcmd} },
-	{ MODKEY,                    XKB_KEY_s,          setlayout,       {.v = &layouts[0]} },
 	{ 0,                         XKB_KEY_F1,         spawn,           SHCMD("pkill wlsunset || wlsunset -t 1000 -T 1001") },
 	{ 0,                         XKB_KEY_F5,         spawn,           SHCMD("brightnessctl -d intel_backlight set 5%-") },
 	{ 0,                         XKB_KEY_F6,         spawn,           SHCMD("brightnessctl -d intel_backlight set 5%+") },
@@ -191,7 +171,6 @@ static const Key keys[] = {
 	{ WLR_MODIFIER_CTRL,         XKB_KEY_space,      spawn,           {.v = handycmd} },
 	{ WLR_MODIFIER_CTRL|WLR_MODIFIER_SHIFT, XKB_KEY_space, spawn,     {.v = handypostcmd} },
 	{ WLR_MODIFIER_CTRL|WLR_MODIFIER_ALT, XKB_KEY_Delete, spawn,      {.v = powermenu} },
-	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_e,          spawn,           SHCMD("/home/miguel/.local/bin/power-menu exit") },
 	{ 0,                         XKB_KEY_XF86MonBrightnessDown, spawn, SHCMD("brightnessctl -q -d intel_backlight set 5%-") },
 	{ 0,                         XKB_KEY_XF86MonBrightnessUp, spawn,   SHCMD("brightnessctl -q -d intel_backlight set +5%") },
 	{ 0,                         XKB_KEY_XF86AudioRaiseVolume, spawn, SHCMD("/home/miguel/.local/bin/volume-helper --limit 100 --increase 5") },
@@ -210,22 +189,19 @@ static const Key keys[] = {
 	{ MODKEY|WLR_MODIFIER_CTRL|WLR_MODIFIER_SHIFT, XKB_KEY_q, quit,          {0} },
 
 	/* Ctrl-Alt-Backspace and Ctrl-Alt-Fx used to be handled by X server */
-	{ WLR_MODIFIER_CTRL|WLR_MODIFIER_ALT,XKB_KEY_BackSpace, quit, {0} },
 	/* Ctrl-Alt-Fx is used to switch to another VT, if you don't know what a VT is
 	 * do not remove them.
 	 */
-#define CHVT(n) { WLR_MODIFIER_CTRL|WLR_MODIFIER_ALT,XKB_KEY_F##n, chvt, {.ui = (n)} }
-	CHVT(1), CHVT(2), CHVT(3), CHVT(4), CHVT(5), CHVT(6),
-	CHVT(7), CHVT(8), CHVT(9), CHVT(10), CHVT(11), CHVT(12),
 };
 
 static const Button buttons[] = {
 	{ MODKEY, BTN_LEFT,   moveresize,     {.ui = CurMove} },
-	{ MODKEY, BTN_MIDDLE, togglefloating, {0} },
 	{ MODKEY, BTN_RIGHT,  moveresize,     {.ui = CurResize} },
 };
 
 static const Axis axes[] = {
 	{ MODKEY, AxisUp,   spawn, SHCMD("/home/miguel/.local/bin/volume-helper -i") },
 	{ MODKEY, AxisDown, spawn, SHCMD("/home/miguel/.local/bin/volume-helper -d") },
+	{ MODKEY|WLR_MODIFIER_CTRL, AxisUp,   spawn, SHCMD("brightnessctl -q -d intel_backlight set +5%") },
+	{ MODKEY|WLR_MODIFIER_CTRL, AxisDown, spawn, SHCMD("brightnessctl -q -d intel_backlight set 5%-") },
 };
