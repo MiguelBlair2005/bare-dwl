@@ -38,6 +38,11 @@ steps in order. Ask the user only where a step says to ask.
    T3 Code (official pingdotgg/t3code release), Helium, Cursor.
    The `noodle` binary is a poteto/noodle v0.1.5 build; rebuild from
    upstream or copy the file.
+   Handy (voice typing) is in `packages/fedora-packages.txt`, but its
+   package comes from the third-party repo `handy-reprox`, which is
+   unsigned (`gpgcheck=0`) and disabled on the source laptop. Do not
+   install it silently. Tell the user and only enable that repo if
+   they agree to an unsigned package.
 8. Log out and back in through ly with the dwl session, or reboot if
    the user agrees. Then verify and report, with evidence:
    - `systemctl --failed` and `systemctl --user list-units --failed`

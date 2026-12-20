@@ -72,6 +72,8 @@ Secrets and machine-local state stay off GitHub. Copy them by hand:
 
 Reinstall apps separately: OpenCode, T3 Code, Cursor, Helium.
 
+Handy (voice typing) comes from the third-party repo `handy-reprox`, which is unsigned (`gpgcheck=0`) and disabled by default here. Ask before enabling it.
+
 ## Extra binaries not in this repo
 
 - `~/.local/bin/noodle` is a build of github.com/poteto/noodle v0.1.5 (Go, built 2026-11-27). It is not committed here. Rebuild it from upstream or copy the binary by hand on a fresh machine.
