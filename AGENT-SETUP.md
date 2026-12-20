@@ -62,5 +62,11 @@ steps in order. Ask the user only where a step says to ask.
   Do not bypass it.
 - Bluetooth stays off at login by user preference. Do not enable
   AutoEnable or power it on at boot.
+- The repo is the only source for bemenu files: launcher, theme,
+  network, clipboard, power and the bar menus. After installing, find
+  any bemenu-related file outside the repo (other launchers, theme
+  files, BEMENU_OPTS, /etc/bemenu*, ~/.config/bemenu). Delete it if
+  safe. If it is not something to open but unsafe to delete, hide it
+  instead, for example rename it or comment it out.
 - Report to the user what was installed, what still needs their hand,
   and the verification output. Do not claim success without showing it.
