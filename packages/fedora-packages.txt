@@ -103,6 +103,7 @@ glibc
 glibc-all-langpacks
 gnome-keyring-pam
 gnupg2
+google-noto-emoji-fonts
 google-noto-sans-fonts
 grim
 grub2-efi-ia32
