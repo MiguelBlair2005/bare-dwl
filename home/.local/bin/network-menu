@@ -75,19 +75,22 @@ else
 fi
 
 ssids=()
+ssid_security=()
 if [ "$wifi_radio" = "enabled" ]; then
     declare -A seen_ssids=()
     while IFS= read -r line; do
         split_terse "$line"
         ssid=${arr[0]:-}
         signal=${arr[1]:-}
+        security=${arr[2]:-}
         [ -n "$ssid" ] || continue
         [ "$ssid" = "$cur_ssid" ] && continue
         [ -n "${seen_ssids[$ssid]:-}" ] && continue
         seen_ssids[$ssid]=1
         ssids+=("$ssid")
+        ssid_security+=("$security")
         add_item "$ssid ($signal%)" "wifi-connect $((${#ssids[@]} - 1))"
-    done < <(timeout 20 nmcli -t -f SSID,SIGNAL dev wifi list --rescan yes 2>/dev/null | sort -t: -k2,2nr)
+    done < <(timeout 20 nmcli -t -f SSID,SIGNAL,SECURITY dev wifi list --rescan yes 2>/dev/null | sort -t: -k2,2nr)
     add_item "Turn Wi-Fi off" "radio wifi off"
 else
     add_item "Turn Wi-Fi on" "radio wifi on"
@@ -135,11 +138,30 @@ case "$cmd" in
         ;;
     wifi-connect)
         ssid=${ssids[$arg1]}
-        if timeout 30 nmcli device wifi connect "$ssid" >/dev/null 2>&1; then
-            notify "Connected to $ssid"
+        security=${ssid_security[$arg1]:-}
+        password=""
+        if [ -n "$security" ]; then
+            # Prompt only when the network is secured and no saved
+            # connection for this SSID exists yet.
+            saved=$(timeout 5 nmcli -t -f NAME connection show 2>/dev/null | grep -Fx "$ssid" || true)
+            if [ -z "$saved" ]; then
+                password=$(printf '' | bemenu-themed -x hide -i -p "Password for $ssid " -l 1 -c -W 0.4)
+                [ -n "${password:-}" ] || exit 0
+            fi
+        fi
+        out=""
+        if [ -n "$password" ]; then
+            out=$(timeout 45 nmcli device wifi connect "$ssid" password "$password" 2>&1) && rc=0 || rc=$?
         else
+            out=$(timeout 45 nmcli device wifi connect "$ssid" 2>&1) && rc=0 || rc=$?
+        fi
+        if [ "$rc" -eq 0 ]; then
+            notify "Connected to $ssid"
+        elif printf '%s' "$out" | grep -qi 'secrets.*required\|no secrets were provided\|password'; then
             notify "Could not connect to $ssid"
             nm-connection-editor >/dev/null 2>&1 &
+        else
+            notify "Could not connect to $ssid"
         fi
         ;;
     conn-up)
