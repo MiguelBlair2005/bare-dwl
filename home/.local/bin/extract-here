@@ -1,0 +1,11 @@
+#!/bin/sh
+# Extract an archive into its own folder. Usage: extract-here <archive>
+archive=$1
+dir=$(dirname -- "$archive")
+cd "$dir" || exit 1
+case "$archive" in
+    *.zip|*.ZIP) unzip -o "$archive" ;;
+    *.tar|*.tar.gz|*.tgz|*.tar.bz2|*.tbz2|*.tar.xz|*.txz) tar -xf "$archive" ;;
+    *.gz|*.bz2|*.xz) tar -xf "$archive" ;;
+    *) unzip -o "$archive" 2>/dev/null || tar -xf "$archive" ;;
+esac
