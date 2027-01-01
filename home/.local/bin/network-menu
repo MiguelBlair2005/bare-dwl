@@ -145,7 +145,7 @@ case "$cmd" in
             # connection for this SSID exists yet.
             saved=$(timeout 5 nmcli -t -f NAME connection show 2>/dev/null | grep -Fx "$ssid" || true)
             if [ -z "$saved" ]; then
-                password=$(printf '' | bemenu-themed -x hide -i -p "Password for $ssid " -l 1 -c -W 0.4)
+                password=$(printf '' | bemenu-themed -x indicator -i -p "Password for $ssid " -l 1 -c -W 0.4)
                 [ -n "${password:-}" ] || exit 0
             fi
         fi
