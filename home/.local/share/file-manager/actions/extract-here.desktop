@@ -5,7 +5,7 @@ Icon=extract
 Profiles=profile0;
 MimeTypes=application/zip;application/x-zip-compressed;application/x-rar-compressed;application/x-7z-compressed;application/x-tar;application/gzip;application/x-gzip;application/x-bzip2;application/x-xz;
 
-[Profile profile0]
+[X-Action-Profile profile0]
 Exec=/home/miguel/.local/bin/extract-here %f
 MimeTypes=application/zip;application/x-zip-compressed;application/x-rar-compressed;application/x-7z-compressed;application/x-tar;application/gzip;application/x-gzip;application/x-bzip2;application/x-xz;
 SelectionCount=>0
